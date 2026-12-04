@@ -3,6 +3,7 @@ import React from 'react';
 import { apiClient } from '../api/apiClient';
 import { SankeyCard } from '../components/SankeyCard';
 import { useAssets, useAuthConfig, useLiabilities, useNetWorth, usePortfolios, useTransactions, type Asset, type NetWorthHistoryItem } from '../hooks/useApi';
+import { localYmd } from '../utils/date';
 import { useTranslation } from '../hooks/useTranslation';
 import { useStore } from '../store/useStore';
 import { computeSankey } from '../utils/sankey';
@@ -159,10 +160,6 @@ const ConsistencyCard: React.FC<{
 const GROWTH_RANGES = ['1M', '3M', '1Y', 'ALL'] as const;
 type GrowthRange = (typeof GROWTH_RANGES)[number];
 const GROWTH_RANGE_DAYS: Record<GrowthRange, number | null> = { '1M': 30, '3M': 90, '1Y': 365, ALL: null };
-// Local-time YYYY-MM-DD — snapshot dates are local, so a UTC-based toISOString()
-// cutoff would include/exclude boundary points a day early/late in UTC+7.
-const ymd = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const Overview: React.FC = () => {
   const { currency, setPage, openModal } = useStore();
@@ -268,7 +265,7 @@ export const Overview: React.FC = () => {
   const historyData = history.data || [];
   if (historyData.length >= 2) {
     const dayMs = 86400000;
-    const cutoffDateStr = ymd(new Date(now - 28 * dayMs));
+    const cutoffDateStr = localYmd(new Date(now - 28 * dayMs));
     let oldPoint = historyData[0];
     for (const p of historyData) {
       if (p.date <= cutoffDateStr) {
@@ -293,7 +290,7 @@ export const Overview: React.FC = () => {
   let chartHistoryPoints: NetWorthHistoryItem[] = historyData;
   const rangeDays = GROWTH_RANGE_DAYS[growthRange];
   if (rangeDays !== null) {
-    const cutoffStr = ymd(new Date(now - rangeDays * 86400000));
+    const cutoffStr = localYmd(new Date(now - rangeDays * 86400000));
     const inRange = historyData.filter((p) => p.date >= cutoffStr);
     const anchor = historyData.findLast((p) => p.date < cutoffStr);
     // Values carry forward from the last snapshot before the range, so the line starts at the range edge.
@@ -632,7 +629,7 @@ export const Overview: React.FC = () => {
       let month = '';
       for (let i = 0; i < 7; i++) {
         const d = new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate() + w * 7 + i);
-        const key = ymd(d);
+        const key = localYmd(d);
         const future = d.getTime() > today.getTime();
         const count = future ? 0 : txPerDay[key] || 0;
         if (!future) {

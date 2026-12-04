@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore';
 import { usePortfolios, useAssets, useTransactions } from '../hooks/useApi';
 import { useTranslation } from '../hooks/useTranslation';
 import { apiErrorMessage } from '../api/apiError';
+import { localYmd } from '../utils/date';
 
 // Removed CG_ID_MAP
 
@@ -76,7 +77,7 @@ const AssetModalForm: React.FC = () => {
   const [oQty, setOQty] = useState('');
   const [oPrice, setOPrice] = useState('');
   const [oFee, setOFee] = useState('');
-  const [oDate, setODate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [oDate, setODate] = useState(() => localYmd());
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
