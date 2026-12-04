@@ -194,9 +194,7 @@ export class BackupService {
       ]);
       decryptedData = decrypted.toString('utf8');
     } catch {
-      throw new BadRequestException(
-        'รหัสผ่านไม่ถูกต้อง หรือไฟล์ Backup เสียหาย',
-      );
+      throw new BadRequestException('รหัสผ่านไม่ถูกต้อง หรือไฟล์ Backup เสียหาย');
     }
 
     let parsed: BackupFile | null;
