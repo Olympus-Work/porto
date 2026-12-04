@@ -106,6 +106,13 @@
     "multer": "^2.2.0",
     "@istanbuljs/load-nyc-config": {
       "js-yaml": "^3.15.1"
+    },
+    "glob": "^14.0.6",
+    "test-exclude": {
+      "minimatch": "^11.0.10"
+    },
+    "@nestjs/cli": {
+      "minimatch": "^11.0.10"
     }
   }
 }
