@@ -102,7 +102,7 @@ const SortableAssetRow: React.FC<SortableAssetRowProps> = ({ asset, isMobile, ch
       ref={setNodeRef}
       style={style}
       {...attributes}
-      className={`grid ${isMobile ? 'grid-cols-[20px_1.5fr_1fr_90px] gap-2 px-2' : 'grid-cols-[30px_1.5fr_0.8fr_1fr_1.1fr_1.1fr_1.2fr_1.2fr_215px] gap-2.5 px-3'} py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b border-inputBorder/40 last:border-none`}
+      className={`grid ${isMobile ? 'grid-cols-[20px_1.5fr_1fr_90px] gap-2 px-2' : 'grid-cols-[30px_1.5fr_0.8fr_1fr_1.1fr_1.1fr_1.2fr_1.2fr_215px] gap-2.5 px-3'} py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b last:border-none`}
     >
       {React.Children.map(children, (child) =>
         React.isValidElement(child)
@@ -421,7 +421,7 @@ export const Portfolios: React.FC = () => {
   return (
     <div className="flex flex-col py-6 select-none" data-screen-label="Portfolios">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 pt-[28px] pb-[18px] border-b border-inputBorder/20 flex-wrap">
+      <div className="flex items-center justify-between gap-4 pt-[28px] pb-[18px] border-b flex-wrap">
         <h2 className="text-[22px] font-bold text-dark">{t('portfolios.title')}</h2>
         <div className="flex gap-3 flex-wrap">
           <button
@@ -443,7 +443,7 @@ export const Portfolios: React.FC = () => {
 
       {/* Empty State */}
       {portfolios.length === 0 && (
-        <div className="bg-white border border-inputBorder/25 rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
+        <div className="bg-white border rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
           <span className="text-sm.5 text-muted">
             {language === 'th'
               ? 'ยังไม่มีพอร์ตการลงทุนในระบบ กด "+ สร้างพอร์ต" เพื่อเริ่มต้น'
@@ -489,7 +489,7 @@ export const Portfolios: React.FC = () => {
         {/* Portfolio Drag Overlay */}
         <DragOverlay>
           {activePortfolioId ? (
-            <div className="bg-white rounded-2.5xl p-5 border-2 border-terracotta/40 shadow-xl opacity-90">
+            <div className="bg-white rounded-2.5xl p-5 border-2 shadow-xl opacity-90">
               <div className="flex items-center gap-3">
                 <GripVertical size={16} className="text-terracotta" />
                 <span className="text-md.5 font-bold text-dark">
@@ -547,7 +547,7 @@ const PortfolioCardContent: React.FC<PortfolioCardContentProps> = ({
   const assetIds = p.holdings.map((h) => h.id);
 
   return (
-    <div className="bg-white rounded-[22px] p-5 border border-inputBorder/20 shadow-sm flex flex-col gap-[18px]">
+    <div className="bg-white rounded-[22px] p-5 border shadow-sm flex flex-col gap-[18px]">
       {/* Portfolio header info */}
       <div className="flex items-center gap-3 flex-wrap">
         {/* Drag handle */}
@@ -600,8 +600,8 @@ const PortfolioCardContent: React.FC<PortfolioCardContentProps> = ({
 
       {/* Allocation stacked bar */}
       {p.hasAllocation && (
-        <div className="flex flex-col gap-2 border-t border-inputBorder/10 pt-4">
-          <div className="flex h-3 rounded-full overflow-hidden bg-inputBorder/40">
+        <div className="flex flex-col gap-2 border-t pt-4">
+          <div className="flex h-3 rounded-full overflow-hidden">
             {p.allocationSegments.map((s, idx) => (
               <div key={idx} className="h-full" style={{ width: s.width, backgroundColor: s.color }}></div>
             ))}
@@ -610,7 +610,7 @@ const PortfolioCardContent: React.FC<PortfolioCardContentProps> = ({
             {p.allocationLegend.map((legend, idx) => (
               <div key={idx} className="flex items-center gap-1.5 text-xs font-semibold select-none">
                 <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: legend.color }}></div>
-                <span className="text-dark/95">{legend.symbol}</span>
+                <span>{legend.symbol}</span>
                 <span className="text-faint-darker">{legend.pct.toFixed(0)}%</span>
               </div>
             ))}
@@ -629,10 +629,10 @@ const PortfolioCardContent: React.FC<PortfolioCardContentProps> = ({
           onDragEnd={onAssetDragEnd}
         >
           <SortableContext items={assetIds} strategy={verticalListSortingStrategy}>
-            <div className="overflow-x-auto border-t border-inputBorder/10 pt-4 mt-2 [&::-webkit-scrollbar]:hidden">
+            <div className="overflow-x-auto border-t pt-4 mt-2 [&::-webkit-scrollbar]:hidden">
               <table className={`${isMobile ? 'w-full' : 'min-w-[860px] w-full'} border-collapse`}>
                 <thead>
-                  <tr className={`grid ${isMobile ? 'grid-cols-[20px_1.5fr_1fr_90px] gap-2 px-2' : 'grid-cols-[30px_1.5fr_0.8fr_1fr_1.1fr_1.1fr_1.2fr_1.2fr_215px] gap-2.5 px-3'} py-2 text-[11.5px] font-bold text-faint-darker border-b border-inputBorder/20 text-left`}>
+                  <tr className={`grid ${isMobile ? 'grid-cols-[20px_1.5fr_1fr_90px] gap-2 px-2' : 'grid-cols-[30px_1.5fr_0.8fr_1fr_1.1fr_1.1fr_1.2fr_1.2fr_215px] gap-2.5 px-3'} py-2 text-[11.5px] font-bold text-faint-darker border-b text-left`}>
                     <th></th>
                     <th>{language === 'th' ? 'สินทรัพย์' : 'Asset'}</th>
                     {!isMobile && <th>{language === 'th' ? 'ชนิด' : 'Type'}</th>}
@@ -713,7 +713,7 @@ const AssetRowContent: React.FC<AssetRowContentProps> = ({
       <td className="flex items-center justify-center">
         <button
           {...dragListeners}
-          className="bg-transparent border-none text-faint-darker/60 hover:text-terracotta cursor-grab active:cursor-grabbing transition-colors p-0 touch-none"
+          className="bg-transparent border-none hover:text-terracotta cursor-grab active:cursor-grabbing transition-colors p-0 touch-none"
           title={language === 'th' ? 'ลากเพื่อจัดลำดับ' : 'Drag to reorder'}
         >
           <GripVertical size={14} />
@@ -748,7 +748,7 @@ const AssetRowContent: React.FC<AssetRowContentProps> = ({
         </td>
       )}
       {!isMobile && (
-        <td className="text-right font-bold tabular-nums text-dark/90 text-sm">
+        <td className="text-right font-bold tabular-nums text-sm">
           {formatQty(h.quantity, h.type, h.currency)}
         </td>
       )}
@@ -767,10 +767,10 @@ const AssetRowContent: React.FC<AssetRowContentProps> = ({
       {!isMobile && (
         <td className="text-right tabular-nums flex flex-col items-end">
           {isDep ? (
-            <span className="font-semibold text-dark/95 text-xs.5">—</span>
+            <span className="font-semibold text-xs.5">—</span>
           ) : (
             <>
-              <span className="font-semibold text-dark/95 text-xs.5">{formatNativePrimary(h.currentPrice, h.currency)}</span>
+              <span className="font-semibold text-xs.5">{formatNativePrimary(h.currentPrice, h.currency)}</span>
               <span className="text-[10.5px] text-faint font-bold mt-0.5">{formatNativeSecondary(h.currentPrice, h.currency)}</span>
             </>
           )}

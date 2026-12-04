@@ -230,7 +230,7 @@ export const Settings: React.FC = () => {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-surface border-2 border-transparent focus:border-dark px-[14px] py-[10px] rounded-[12px] text-[14px] text-dark outline-none transition-all placeholder:text-muted/50"
+                  className="w-full bg-surface border-2 border-transparent focus:border-dark px-[14px] py-[10px] rounded-[12px] text-[14px] text-dark outline-none transition-all"
                   placeholder="••••••••"
                   minLength={8}
                   required

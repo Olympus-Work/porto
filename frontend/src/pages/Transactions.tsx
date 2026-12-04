@@ -122,7 +122,7 @@ export const Transactions: React.FC = () => {
   return (
     <div className="flex flex-col py-6 select-none" data-screen-label="Transactions">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 pt-[28px] pb-[18px] border-b border-inputBorder/20">
+      <div className="flex items-center justify-between gap-3 pt-[28px] pb-[18px] border-b">
         <div className="flex items-center gap-2.5 min-w-0">
           <h2 className="text-[20px] sm:text-[22px] font-bold text-dark truncate">{t('transactions.title')}</h2>
           <span className="text-xs.5 text-faint-darker font-bold bg-chipBg px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0">
@@ -141,17 +141,17 @@ export const Transactions: React.FC = () => {
 
       {/* Empty State */}
       {!hasTxs && (
-        <div className="bg-white border border-inputBorder/25 rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
+        <div className="bg-white border rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
           <span className="text-sm.5 text-muted">{t('transactions.noTx')}</span>
         </div>
       )}
 
       {/* Table List */}
       {hasTxs && (
-        <div className="bg-white rounded-[22px] p-[14px_18px] border border-inputBorder/20 shadow-sm overflow-x-auto mt-6 [&::-webkit-scrollbar]:hidden">
+        <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-sm overflow-x-auto mt-6 [&::-webkit-scrollbar]:hidden">
           <table className={`${isMobile ? 'w-full' : 'min-w-[820px] w-full'} border-collapse`}>
             <thead>
-              <tr className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-2 text-[11.5px] font-bold text-faint-darker border-b border-inputBorder/20 text-left`}>
+              <tr className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-2 text-[11.5px] font-bold text-faint-darker border-b text-left`}>
                 <th>{t('transactions.colDate')}</th>
                 {!isMobile && <th>{t('transactions.colType')}</th>}
                 <th>{t('transactions.colAsset')}</th>
@@ -174,7 +174,7 @@ export const Transactions: React.FC = () => {
                   return (
                     <tr
                       key={`l-${ltx.id}`}
-                      className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b border-inputBorder/40 last:border-none`}
+                      className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b last:border-none`}
                     >
                       <td className={`text-muted ${isMobile ? 'text-[11px]' : 'text-xs.5'} font-medium select-none`}>
                         {isMobile ? new Date(ltx.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : formatDate(ltx.date)}
@@ -219,7 +219,7 @@ export const Transactions: React.FC = () => {
                 return (
                   <tr
                     key={txn.id}
-                    className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b border-inputBorder/40 last:border-none`}
+                    className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b last:border-none`}
                   >
                     <td className={`text-muted ${isMobile ? 'text-[11px]' : 'text-xs.5'} font-medium select-none`}>
                       {isMobile ? new Date(txn.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : formatDate(txn.date)}
@@ -241,7 +241,7 @@ export const Transactions: React.FC = () => {
                     </td>
                     {!isMobile && <td className="text-muted text-xs.5 font-medium">{asset.portfolio?.name || '—'}</td>}
                     {!isMobile && (
-                      <td className="text-right font-semibold tabular-nums text-dark/90 text-sm">
+                      <td className="text-right font-semibold tabular-nums text-sm">
                         {formatQty(Number(txn.quantity), asset.type)}
                       </td>
                     )}

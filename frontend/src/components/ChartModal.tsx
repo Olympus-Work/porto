@@ -133,7 +133,7 @@ export const ChartModal: React.FC = () => {
   return (
     <div
       onClick={() => closeModal('chart')}
-      className="fixed inset-0 bg-dark/45 z-[100] flex items-center justify-center p-5 animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-5 animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -247,7 +247,7 @@ export const ChartModal: React.FC = () => {
             </svg>
 
             {/* Date labels */}
-            <div className="w-full flex justify-between text-[10px] font-bold text-faint-darker px-1.5 border-t border-inputBorder/20 pt-2.5 mt-1.5">
+            <div className="w-full flex justify-between text-[10px] font-bold text-faint-darker px-1.5 border-t pt-2.5 mt-1.5">
               {xLabels.map((l, idx) => (
                 <span key={idx}>{l}</span>
               ))}

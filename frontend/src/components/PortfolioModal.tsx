@@ -55,7 +55,7 @@ const PortfolioModalForm: React.FC = () => {
   return (
     <div
       onClick={() => closeModal('portfolio')}
-      className="fixed inset-0 bg-dark/45 z-[100] flex items-center justify-center p-5 animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-5 animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -71,14 +71,14 @@ const PortfolioModalForm: React.FC = () => {
               placeholder={t('portfolios.placeholderName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark placeholder-muted/50 focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
               autoFocus
               id="input-port-name"
             />
           </div>
 
           {error && (
-            <div className="bg-negative-bg text-lossD text-xs px-4 py-2.5 rounded-xl border border-negative-text/10">
+            <div className="bg-negative-bg text-lossD text-xs px-4 py-2.5 rounded-xl border">
               {error}
             </div>
           )}

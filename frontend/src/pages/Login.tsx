@@ -172,7 +172,7 @@ export const Login: React.FC = () => {
             </div>
 
             {error && (
-              <div className="bg-negative-bg text-lossD text-[13px] px-[14px] py-[9px] rounded-xl border border-negative-text/10">
+              <div className="bg-negative-bg text-lossD text-[13px] px-[14px] py-[9px] rounded-xl border">
                 {error}
               </div>
             )}

@@ -120,10 +120,10 @@ const LiabilityModalForm: React.FC = () => {
     : t('common.save');
 
   const inputClass =
-    'w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark placeholder-muted/50 focus:outline-none focus:border-terracotta transition-colors shadow-sm';
+    'w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm';
 
   return (
-    <div onClick={close} className="fixed inset-0 bg-dark/45 z-[100] flex items-center justify-center p-5 animate-fade-in">
+    <div onClick={close} className="fixed inset-0 z-[100] flex items-center justify-center p-5 animate-fade-in">
       <div
         onClick={(e) => e.stopPropagation()}
         className="bg-surface rounded-[24px] py-[26px] px-[28px] w-full max-w-[440px] max-h-[88vh] overflow-y-auto shadow-2xl relative"
@@ -220,7 +220,7 @@ const LiabilityModalForm: React.FC = () => {
           )}
 
           {error && (
-            <div className="bg-negative-bg text-lossD text-xs px-4 py-2.5 rounded-xl border border-negative-text/10">{error}</div>
+            <div className="bg-negative-bg text-lossD text-xs px-4 py-2.5 rounded-xl border">{error}</div>
           )}
 
           <div className="flex gap-3 justify-end mt-6">
