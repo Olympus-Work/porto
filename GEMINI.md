@@ -58,7 +58,7 @@ Porto runs as a unified service in production (e.g. Railway):
 ## Frontend Patterns
 
 1. **Design Tokens & Fonts**:
-   - The palette is configured in [tailwind.config.js](file:///Users/pchayphiphitthaphan/Gits/porto/frontend/tailwind.config.js): `surface (#FAF5EC)`, `dark (#3d3328)`, `terracotta (#b45a3c)`, `muted (#8a7d6c)`, `chipBg (#f0e7d8)`.
+   - The palette is configured in `@theme inline` in [index.css](file:///Users/pchayphiphitthaphan/Gits/porto/frontend/src/index.css) (Tailwind v4, no config file): `surface (#FAF5EC)`, `dark (#3d3328)`, `terracotta (#b45a3c)`, `muted (#8a7d6c)`, `chipBg (#f0e7d8)`.
    - Typography uses the `Anuphan` font loaded from Google Fonts.
 2. **State Management**:
    - Server-side data fetching uses TanStack Query.
@@ -128,5 +128,5 @@ CORS_ORIGINS=            # optional, comma-separated; empty = closed (SPA served
 | [useStore.ts](file:///Users/pchayphiphitthaphan/Gits/porto/frontend/src/store/useStore.ts) | Zustand frontend state store |
 | [apiClient.ts](file:///Users/pchayphiphitthaphan/Gits/porto/frontend/src/api/apiClient.ts) | Axios client with dynamic base URL and auth headers |
 | [index.html](file:///Users/pchayphiphitthaphan/Gits/porto/frontend/index.html) | SPA entry — favicon/app-icon `<head>` tags + meta |
-| [tailwind.config.js](file:///Users/pchayphiphitthaphan/Gits/porto/frontend/tailwind.config.js) | Frontend styling design tokens |
+| [index.css](file:///Users/pchayphiphitthaphan/Gits/porto/frontend/src/index.css) | Frontend styling design tokens (`@theme inline`) |
 | [package.json](file:///Users/pchayphiphitthaphan/Gits/porto/package.json) | Workspace runner script configurations |
