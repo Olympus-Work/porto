@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore';
 import { useAssets, useTransactions, type Asset, type Transaction } from '../hooks/useApi';
 import { useTranslation } from '../hooks/useTranslation';
 import { apiErrorMessage } from '../api/apiError';
+import { localYmd } from '../utils/date';
 
 const formatInputWithCommas = (val: string, minDecimals = 0, maxDecimals = 8) => {
   if (val === '') return '';
@@ -75,7 +76,7 @@ const initialForm = (
     side: ((asset?.direction || 'long') === 'short' ? 'sell' : 'buy') as 'buy' | 'sell',
     quantity: '',
     ...defaultPriceAndFee(asset),
-    date: new Date().toISOString().slice(0, 10),
+    date: localYmd(),
   };
 };
 
