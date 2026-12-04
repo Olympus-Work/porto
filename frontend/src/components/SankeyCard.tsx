@@ -39,7 +39,7 @@ const NodeLabel: React.FC<{ node: SankeyNodeGeo; align: 'left' | 'right' }> = ({
 
 export const SankeyCard: React.FC<SankeyCardProps> = ({ title, subtitle, height, viewW, viewH, data }) => {
   return (
-    <div className="bg-white rounded-[22px] p-[14px_18px] border border-inputBorder/20 shadow-sm mt-4">
+    <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-sm mt-4">
       <div className="flex items-baseline gap-2.5 flex-wrap mb-2 px-2">
         <span className="text-[14px] font-bold text-dark">{title}</span>
         {subtitle && <span className="text-[12px] text-faint">{subtitle}</span>}

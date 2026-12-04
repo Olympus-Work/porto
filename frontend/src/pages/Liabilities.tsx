@@ -134,7 +134,7 @@ export const Liabilities: React.FC = () => {
   return (
     <div className="flex flex-col py-6 select-none" data-screen-label="Liabilities">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 pt-[28px] pb-[18px] border-b border-inputBorder/20 flex-wrap">
+      <div className="flex items-center justify-between gap-4 pt-[28px] pb-[18px] border-b flex-wrap">
         <h2 className="text-[22px] font-bold text-dark">{language === 'th' ? 'หนี้สิน' : 'Liabilities'}</h2>
         <button
           onClick={() => openModal('liability')}
@@ -146,7 +146,7 @@ export const Liabilities: React.FC = () => {
       </div>
 
       {/* Summary Strip (Dark Theme style) */}
-      <div className="bg-dark rounded-[22px] px-[20px] sm:px-[28px] py-[20px] sm:py-[24px] flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-x-7 sm:gap-y-3 mt-6 text-white shadow-md border border-inputBorder/10 select-none">
+      <div className="bg-dark rounded-[22px] px-[20px] sm:px-[28px] py-[20px] sm:py-[24px] flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-x-7 sm:gap-y-3 mt-6 text-white shadow-md border select-none">
         <div className="flex flex-row items-baseline justify-between gap-3 w-full sm:w-auto sm:flex-col sm:gap-1">
           <span className="text-[12px] text-white/60 font-bold whitespace-nowrap">{language === 'th' ? 'สินทรัพย์รวม' : 'Total Assets'}</span>
           <span className="text-[19px] sm:text-[24px] leading-tight font-bold text-positive-text tabular-nums">{formatMoney(totalAssets)}</span>
@@ -177,7 +177,7 @@ export const Liabilities: React.FC = () => {
 
       {/* Empty State */}
       {!hasLiabilities && (
-        <div className="bg-white border border-inputBorder/25 rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
+        <div className="bg-white border rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
           <span className="text-[14.5px] text-muted">
             {language === 'th' ? 'ไม่มีหนี้สิน 🎉' : 'No liabilities 🎉'}
           </span>
@@ -189,7 +189,7 @@ export const Liabilities: React.FC = () => {
         {liabilities.map((l, index) => (
           <div
             key={l.id}
-            className="bg-white rounded-2xl px-[16px] sm:px-[22px] py-[14px] sm:py-[16px] flex flex-col sm:flex-row sm:items-center gap-3 border border-inputBorder/15 hover:border-inputBorder/30 shadow-sm transition-all duration-150"
+            className="bg-white rounded-2xl px-[16px] sm:px-[22px] py-[14px] sm:py-[16px] flex flex-col sm:flex-row sm:items-center gap-3 border shadow-sm transition-all duration-150"
           >
             {/* Name + amount */}
             <div className="flex items-center justify-between gap-3 min-w-0 sm:flex-1">
