@@ -40,7 +40,7 @@ Single Railway service: NestJS serves the React SPA from `backend/public/` and e
 
 ## Frontend Patterns
 
-**Tailwind tokens** are in `frontend/tailwind.config.js`. Custom colors: `surface (#FAF5EC)`, `dark (#3d3328)`, `primary (#b45a3c)`, `muted (#8a7d6c)`, `positive`/`negative` with text+bg variants. Font is `Anuphan` loaded from Google Fonts.
+**Tailwind tokens** (Tailwind v4, CSS-first) are in `frontend/src/index.css`: colors in `@theme inline` (resolved from per-`[data-theme]` CSS vars), other tokens in `@theme`. There is no `tailwind.config.js`. Custom colors: `surface (#FAF5EC)`, `dark (#3d3328)`, `primary (#b45a3c)`, `muted (#8a7d6c)`, `positive`/`negative` with text+bg variants. Font is `Anuphan` loaded from Google Fonts.
 
 **Currency Display** — Default base currency is USD. All USD numbers are strictly formatted to 2 decimal places. Dual-currency display shows both USD and THB inline/stacked, with the secondary currency (in parentheses) styled smaller (`text-[0.72em]`) for hierarchical clarity.
 
@@ -83,5 +83,5 @@ Production env vars required on Railway: `DATABASE_URL`, `JWT_SECRET` (≥32 cha
 | `frontend/src/api/apiClient.ts` | Axios instance + interceptors |
 | `frontend/index.html` | SPA entry — favicon/app-icon `<head>` tags + meta |
 | `frontend/public/` | Static assets: icon PNG set + `site.webmanifest` |
-| `frontend/tailwind.config.js` | Design tokens |
+| `frontend/src/index.css` | Design tokens (`@theme inline`) + theme vars |
 | `package.json` (root) | `build:all` script for Railway |
