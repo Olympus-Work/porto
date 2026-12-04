@@ -84,7 +84,7 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 min-w-[380px] bg-linear-to-br from-terracotta via-terracotta-hover to-brandDd text-white p-14 flex flex-col justify-between min-h-[350px]">
+      <div className="flex-1 min-w-[380px] bg-linear-to-br/srgb from-terracotta via-terracotta-hover to-brandDd text-white p-14 flex flex-col justify-between min-h-[350px]">
         <div className="flex items-center gap-[11px]">
           <div className="w-[34px] h-[34px] rounded-[9px] bg-white/95 flex items-center justify-center shrink-0 shadow-xs">
             <img src="/porto-64.png" alt="Porto" className="w-[26px] h-[26px]" />
