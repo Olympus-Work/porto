@@ -68,9 +68,7 @@ export class TransactionsService {
       .getOne();
 
     if (!asset) {
-      throw new NotFoundException(
-        'ไม่พบสินทรัพย์นี้ หรือคุณไม่มีสิทธิ์เข้าถึง',
-      );
+      throw new NotFoundException('ไม่พบสินทรัพย์นี้ หรือคุณไม่มีสิทธิ์เข้าถึง');
     }
 
     // 2. Validate side vs asset type
@@ -172,9 +170,7 @@ export class TransactionsService {
       .getOne();
 
     if (!asset) {
-      throw new NotFoundException(
-        'ไม่พบสินทรัพย์นี้ หรือคุณไม่มีสิทธิ์เข้าถึง',
-      );
+      throw new NotFoundException('ไม่พบสินทรัพย์นี้ หรือคุณไม่มีสิทธิ์เข้าถึง');
     }
 
     // 3. Validate side vs asset type
