@@ -71,7 +71,7 @@ const PortfolioModalForm: React.FC = () => {
               placeholder={t('portfolios.placeholderName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
               autoFocus
               id="input-port-name"
             />

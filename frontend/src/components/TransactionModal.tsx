@@ -265,7 +265,7 @@ const TransactionModalForm: React.FC = () => {
               value={assetId}
               onChange={(e) => handleAssetChange(e.target.value)}
               disabled={!!activeTransactionId}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors outline-none cursor-pointer shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors outline-hidden cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
               id="select-txn-asset"
             >
               {assets.map((a) => (
@@ -324,7 +324,7 @@ const TransactionModalForm: React.FC = () => {
               onChange={(e) => setQuantity(e.target.value.replace(/,/g, ''))}
               onFocus={() => setFocusedField('qty')}
               onBlur={() => setFocusedField(null)}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
               id="input-txn-qty"
             />
           </div>
@@ -345,7 +345,7 @@ const TransactionModalForm: React.FC = () => {
                   onChange={(e) => setPrice(e.target.value.replace(/,/g, ''))}
                   onFocus={() => setFocusedField('price')}
                   onBlur={() => setFocusedField(null)}
-                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
                   id="input-txn-price"
                 />
               </div>
@@ -361,7 +361,7 @@ const TransactionModalForm: React.FC = () => {
                   onChange={(e) => setFee(e.target.value.replace(/,/g, ''))}
                   onFocus={() => setFocusedField('fee')}
                   onBlur={() => setFocusedField(null)}
-                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
                   id="input-txn-fee"
                 />
               </div>
@@ -375,7 +375,7 @@ const TransactionModalForm: React.FC = () => {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors cursor-pointer shadow-sm"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors cursor-pointer shadow-xs"
               id="input-txn-date"
             />
           </div>

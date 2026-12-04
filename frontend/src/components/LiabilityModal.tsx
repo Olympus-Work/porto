@@ -120,7 +120,7 @@ const LiabilityModalForm: React.FC = () => {
     : t('common.save');
 
   const inputClass =
-    'w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm';
+    'w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs';
 
   return (
     <div onClick={close} className="fixed inset-0 z-[100] flex items-center justify-center p-5 animate-fade-in">
@@ -181,7 +181,7 @@ const LiabilityModalForm: React.FC = () => {
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value as 'THB' | 'USD')}
-                    className="w-[85px] py-[10px] px-[12px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark font-semibold focus:outline-none focus:border-terracotta transition-colors cursor-pointer shadow-sm appearance-none"
+                    className="w-[85px] py-[10px] px-[12px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark font-semibold focus:outline-hidden focus:border-terracotta transition-colors cursor-pointer shadow-xs appearance-none"
                     style={selectStyle}
                   >
                     <option value="THB">THB</option>

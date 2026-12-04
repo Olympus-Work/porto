@@ -98,7 +98,7 @@ const ConsistencyCard: React.FC<{
   const gap = isMobile ? 'gap-[2px]' : 'gap-[3px]';
 
   return (
-    <div className="bg-white rounded-[20px] p-[20px_24px] border shadow-sm mt-6 w-full">
+    <div className="bg-white rounded-[20px] p-[20px_24px] border shadow-xs mt-6 w-full">
       <div className="flex items-center gap-3 flex-wrap mb-3.5">
         <h3 className="text-[14px] font-bold text-dark">{t('overview.consistencyTitle')}</h3>
         <span className="text-[12px] text-muted ml-auto">{summaryLabel}</span>
@@ -754,15 +754,15 @@ export const Overview: React.FC = () => {
 
       {/* 2. Mini Stats cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 max-w-[650px] mx-auto w-full px-2">
-        <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-sm border">
+        <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-xs border">
           <span className="text-xs font-semibold text-muted">{t('overview.totalAssets')}</span>
           <span className="text-lg.5 font-bold text-dark tabular-nums">{formatMoney(totalAssets, true)}</span>
         </div>
-        <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-sm border">
+        <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-xs border">
           <span className="text-xs font-semibold text-muted">{t('overview.liabilities')}</span>
           <span className="text-lg.5 font-bold text-lossD tabular-nums">{formatMoney(totalLiabilities, true)}</span>
         </div>
-        <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-sm border">
+        <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-xs border">
           <span className="text-xs font-semibold text-muted">{t('overview.todayPl')}</span>
           <span
             className={`text-lg.5 font-bold tabular-nums ${
@@ -775,7 +775,7 @@ export const Overview: React.FC = () => {
       </div>
 
       {/* 3. Total Assets Area Chart (excludes liabilities) */}
-      <div className="bg-white rounded-[20px] p-[20px_24px] border shadow-sm mt-6 w-full">
+      <div className="bg-white rounded-[20px] p-[20px_24px] border shadow-xs mt-6 w-full">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-[14px] font-bold text-dark">{t('overview.assetGrowth')}</h3>
           {hasChart && rangePct !== null && (
@@ -797,7 +797,7 @@ export const Overview: React.FC = () => {
                 onClick={() => setGrowthRange(r)}
                 aria-pressed={growthRange === r}
                 className={`px-[14px] py-[5px] rounded-full cursor-pointer text-[12.5px] font-bold border-none transition-colors duration-150 ${
-                  growthRange === r ? 'bg-dark text-surface shadow-sm' : 'bg-chipBg text-muted hover:bg-softH'
+                  growthRange === r ? 'bg-dark text-surface shadow-xs' : 'bg-chipBg text-muted hover:bg-softH'
                 }`}
               >
                 {r === 'ALL' ? t('overview.rangeAll') : r}
@@ -856,7 +856,7 @@ export const Overview: React.FC = () => {
           <div className="flex gap-2.5 mt-2 flex-wrap">
             <button
               onClick={() => openModal('portfolio')}
-              className="px-5 py-2.5 rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-xs font-bold border-none cursor-pointer shadow-sm transition-colors"
+              className="px-5 py-2.5 rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-xs font-bold border-none cursor-pointer shadow-xs transition-colors"
             >
               {t('overview.createPort')}
             </button>
@@ -891,13 +891,13 @@ export const Overview: React.FC = () => {
                 <div
                   key={c.id}
                   onClick={() => setPage('ports')}
-                  className="rounded-[22px] p-6 flex flex-col shadow-sm border hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                  className="rounded-[22px] p-6 flex flex-col shadow-xs border hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
                   style={{ backgroundColor: tints[i % 6] }}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-[15px] font-bold text-dark">{c.name}</span>
                     <span
-                      className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 shadow-sm"
+                      className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 shadow-xs"
                       style={{ color: c.returnPct >= 0 ? 'var(--gain)' : 'var(--loss)' }}
                     >
                       {c.returnPct >= 0 ? '+' : ''}
@@ -930,7 +930,7 @@ export const Overview: React.FC = () => {
           </div>
 
           {/* 6. Treemap Chart */}
-          <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-sm mt-6">
+          <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-xs mt-6">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between mb-3 gap-2">
               <div className="flex items-baseline gap-3">
                 <h3 className="text-[14px] font-bold text-dark">{t('overview.assetOverview')}</h3>
@@ -994,14 +994,14 @@ export const Overview: React.FC = () => {
                     }}
                     title={`${l.symbol} \n${l.name}\n${sign}${dispVal.toLocaleString('en-US', {maximumFractionDigits: 0})}\n${pct.toFixed(1)}%`}
                   >
-                    {showSym && <span className="font-bold text-white text-[10px] sm:text-[14px] leading-[1.1] truncate max-w-full drop-shadow-sm">{l.symbol}</span>}
-                    {showVal && <div className={`flex ${isMobile ? 'flex-col' : 'items-baseline'} text-[11px] text-white/95 font-medium tabular-nums truncate max-w-full drop-shadow-sm`}>
+                    {showSym && <span className="font-bold text-white text-[10px] sm:text-[14px] leading-[1.1] truncate max-w-full drop-shadow-xs">{l.symbol}</span>}
+                    {showVal && <div className={`flex ${isMobile ? 'flex-col' : 'items-baseline'} text-[11px] text-white/95 font-medium tabular-nums truncate max-w-full drop-shadow-xs`}>
                       <span>{isShort ? '-' : ''}{sign}{formatShortVal(dispVal)}</span>
                       <span className={`text-[0.8em] text-white/70 ${isMobile ? 'ml-0' : 'ml-1'}`}>
                         ({isShort ? '-' : ''}{secondarySign}{formatShortVal(secondaryDispVal)})
                       </span>
                     </div>}
-                    {showPct && <span className="text-[10.5px] text-white/90 font-bold tabular-nums truncate max-w-full drop-shadow-sm">{pct.toFixed(1)}%</span>}
+                    {showPct && <span className="text-[10.5px] text-white/90 font-bold tabular-nums truncate max-w-full drop-shadow-xs">{pct.toFixed(1)}%</span>}
                   </div>
                 );
               })}
@@ -1043,7 +1043,7 @@ export const Overview: React.FC = () => {
           )}
 
           {/* 7. All Assets Table */}
-          <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-sm mt-6">
+          <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-xs mt-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[14px] font-bold text-dark">{t('overview.allAssets')}</h3>
               <span className="text-[12px] text-muted font-semibold">

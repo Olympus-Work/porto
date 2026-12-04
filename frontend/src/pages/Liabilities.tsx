@@ -138,7 +138,7 @@ export const Liabilities: React.FC = () => {
         <h2 className="text-[22px] font-bold text-dark">{language === 'th' ? 'หนี้สิน' : 'Liabilities'}</h2>
         <button
           onClick={() => openModal('liability')}
-          className="px-[18px] py-[8px] rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-[13px] font-bold border-none cursor-pointer transition-colors shadow-sm ml-auto"
+          className="px-[18px] py-[8px] rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-[13px] font-bold border-none cursor-pointer transition-colors shadow-xs ml-auto"
           id="btn-add-debt-page"
         >
           {t('liabilities.addBtn')}
@@ -189,15 +189,15 @@ export const Liabilities: React.FC = () => {
         {liabilities.map((l, index) => (
           <div
             key={l.id}
-            className="bg-white rounded-2xl px-[16px] sm:px-[22px] py-[14px] sm:py-[16px] flex flex-col sm:flex-row sm:items-center gap-3 border shadow-sm transition-all duration-150"
+            className="bg-white rounded-2xl px-[16px] sm:px-[22px] py-[14px] sm:py-[16px] flex flex-col sm:flex-row sm:items-center gap-3 border shadow-xs transition-all duration-150"
           >
             {/* Name + amount */}
             <div className="flex items-center justify-between gap-3 min-w-0 sm:flex-1">
               <div className="flex items-center gap-3 select-none min-w-0">
-                <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: debtPalette[index % 6] }}></div>
+                <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: debtPalette[index % 6] }}></div>
                 <span className="text-[14.5px] font-bold text-dark truncate">{l.name}</span>
               </div>
-              <div className="flex items-baseline gap-1.5 flex-shrink-0">
+              <div className="flex items-baseline gap-1.5 shrink-0">
                 <span className="text-[15px] font-bold text-dark tabular-nums">
                   {formatNativePrimary(Number(l.amount), l.currency as 'THB' | 'USD')}
                 </span>
@@ -207,7 +207,7 @@ export const Liabilities: React.FC = () => {
               </div>
             </div>
             {/* Actions */}
-            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 onClick={() => openModal('liability', { liabilityId: l.id, liabilityMode: 'pay' })}
                 className="px-[14px] py-[7px] rounded-[9px] border border-softH bg-white text-positive-text text-[12.5px] font-bold hover:bg-chipBg cursor-pointer transition-colors whitespace-nowrap"
@@ -229,7 +229,7 @@ export const Liabilities: React.FC = () => {
               </button>
               <button
                 onClick={() => handleDelete(l.id, l.name)}
-                className="bg-transparent border-none text-faint hover:text-negative-text cursor-pointer transition-colors p-1 flex-shrink-0"
+                className="bg-transparent border-none text-faint hover:text-negative-text cursor-pointer transition-colors p-1 shrink-0"
               >
                 ✕
               </button>
