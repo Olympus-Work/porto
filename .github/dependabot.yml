@@ -57,6 +57,12 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # v4 needs @tailwindcss/postcss and a CSS-first config; the build breaks
+      # until that migration is done on purpose. Minor/patch on v3 still flow.
+      - dependency-name: tailwindcss
+        update-types:
+          - version-update:semver-major
     groups:
       frontend-minor-patch:
         patterns:
