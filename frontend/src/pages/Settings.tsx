@@ -158,7 +158,7 @@ export const Settings: React.FC = () => {
         <div className="flex gap-[12px] flex-wrap">
           <button
             onClick={() => setModalType('export')}
-            className="flex items-center gap-[8px] px-[20px] py-[12px] bg-dark text-white rounded-[14px] text-[13.5px] font-bold transition-transform hover:-translate-y-0.5 shadow-sm"
+            className="flex items-center gap-[8px] px-[20px] py-[12px] bg-dark text-white rounded-[14px] text-[13.5px] font-bold transition-transform hover:-translate-y-0.5 shadow-xs"
           >
             <Download size={16} />
             {t('settings.exportBtn')}
@@ -176,7 +176,7 @@ export const Settings: React.FC = () => {
 
       {/* Export / Import Modal */}
       {modalType && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-[24px] w-full max-w-[440px] p-[28px] shadow-xl relative animate-in zoom-in-95 duration-200">
             <button
               onClick={resetModal}
@@ -230,7 +230,7 @@ export const Settings: React.FC = () => {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-surface border-2 border-transparent focus:border-dark px-[14px] py-[10px] rounded-[12px] text-[14px] text-dark outline-none transition-all"
+                  className="w-full bg-surface border-2 border-transparent focus:border-dark px-[14px] py-[10px] rounded-[12px] text-[14px] text-dark outline-hidden transition-all"
                   placeholder="••••••••"
                   minLength={8}
                   required

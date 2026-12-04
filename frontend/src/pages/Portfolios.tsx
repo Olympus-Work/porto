@@ -426,14 +426,14 @@ export const Portfolios: React.FC = () => {
         <div className="flex gap-3 flex-wrap">
           <button
             onClick={() => openModal('asset')}
-            className="px-[18px] py-[8px] rounded-full bg-chipBg hover:bg-softH text-chipBg-text text-[13px] font-bold border-none cursor-pointer transition-colors shadow-sm"
+            className="px-[18px] py-[8px] rounded-full bg-chipBg hover:bg-softH text-chipBg-text text-[13px] font-bold border-none cursor-pointer transition-colors shadow-xs"
             id="btn-add-asset-top"
           >
             {t('portfolios.addAssetBtn')}
           </button>
           <button
             onClick={() => openModal('portfolio')}
-            className="px-[18px] py-[8px] rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-[13px] font-bold border-none cursor-pointer transition-colors shadow-sm"
+            className="px-[18px] py-[8px] rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-[13px] font-bold border-none cursor-pointer transition-colors shadow-xs"
             id="btn-create-port-top"
           >
             {t('portfolios.createBtn')}
@@ -547,7 +547,7 @@ const PortfolioCardContent: React.FC<PortfolioCardContentProps> = ({
   const assetIds = p.holdings.map((h) => h.id);
 
   return (
-    <div className="bg-white rounded-[22px] p-5 border shadow-sm flex flex-col gap-[18px]">
+    <div className="bg-white rounded-[22px] p-5 border shadow-xs flex flex-col gap-[18px]">
       {/* Portfolio header info */}
       <div className="flex items-center gap-3 flex-wrap">
         {/* Drag handle */}
@@ -810,7 +810,7 @@ const AssetRowContent: React.FC<AssetRowContentProps> = ({
       <td className={`flex justify-end gap-1.5 ${isMobile ? 'flex-col items-end' : ''}`}>
         <button
           onClick={() => openModal('tx', { assetId: h.id })}
-          className={`rounded-full bg-terracotta hover:bg-terracotta-hover text-white font-bold border-none cursor-pointer transition-colors shadow-sm ${isMobile ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'}`}
+          className={`rounded-full bg-terracotta hover:bg-terracotta-hover text-white font-bold border-none cursor-pointer transition-colors shadow-xs ${isMobile ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'}`}
         >
           {language === 'th' ? (h.isShort ? 'ขาย/ปิด' : 'ซื้อ/ขาย') : (h.isShort ? 'Sell/Cover' : 'Buy/Sell')}
         </button>

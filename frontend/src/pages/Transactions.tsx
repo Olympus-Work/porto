@@ -125,13 +125,13 @@ export const Transactions: React.FC = () => {
       <div className="flex items-center justify-between gap-3 pt-[28px] pb-[18px] border-b">
         <div className="flex items-center gap-2.5 min-w-0">
           <h2 className="text-[20px] sm:text-[22px] font-bold text-dark truncate">{t('transactions.title')}</h2>
-          <span className="text-xs.5 text-faint-darker font-bold bg-chipBg px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0">
+          <span className="text-xs.5 text-faint-darker font-bold bg-chipBg px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
             {mergedRows.length} {t('overview.itemsCount')}
           </span>
         </div>
         <button
           onClick={() => openModal('tx')}
-          className="px-[13px] sm:px-[18px] py-[8px] rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-[13px] font-bold border-none cursor-pointer transition-colors shadow-sm flex-shrink-0 whitespace-nowrap"
+          className="px-[13px] sm:px-[18px] py-[8px] rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-[13px] font-bold border-none cursor-pointer transition-colors shadow-xs shrink-0 whitespace-nowrap"
           id="btn-add-txn-tx-page"
         >
           <span className="sm:hidden text-base leading-none">+</span>
@@ -148,7 +148,7 @@ export const Transactions: React.FC = () => {
 
       {/* Table List */}
       {hasTxs && (
-        <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-sm overflow-x-auto mt-6 [&::-webkit-scrollbar]:hidden">
+        <div className="bg-white rounded-[22px] p-[14px_18px] border shadow-xs overflow-x-auto mt-6 [&::-webkit-scrollbar]:hidden">
           <table className={`${isMobile ? 'w-full' : 'min-w-[820px] w-full'} border-collapse`}>
             <thead>
               <tr className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-2 text-[11.5px] font-bold text-faint-darker border-b text-left`}>

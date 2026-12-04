@@ -127,7 +127,7 @@ export const ChartModal: React.FC = () => {
 
   const rangeBtnClass = (active: typeof range) =>
     `px-[14px] py-[5px] rounded-full cursor-pointer text-[12.5px] font-bold border-none transition-colors duration-150 ${
-      range === active ? 'bg-dark text-surface shadow-sm' : 'bg-chipBg text-muted hover:bg-softH'
+      range === active ? 'bg-dark text-surface shadow-xs' : 'bg-chipBg text-muted hover:bg-softH'
     }`;
 
   return (
@@ -167,7 +167,7 @@ export const ChartModal: React.FC = () => {
 
         {/* Price Detail Summary */}
         {hasData && !isLoading && !isError && (
-          <div className="flex justify-between items-end mt-5.5 select-none flex-wrap gap-4">
+          <div className="flex justify-between items-end select-none flex-wrap gap-4">
             <div className="flex items-baseline gap-2.5">
               <span className="text-2xl.5 font-bold text-dark tabular-nums leading-none">{currentPriceStr}</span>
               <span className={`text-sm.5 font-bold flex items-center gap-0.5 ${isUp ? 'text-positive-text' : 'text-negative-text'}`}>

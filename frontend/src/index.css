@@ -1,8 +1,68 @@
 @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap');
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Colors resolve from the per-[data-theme] variables below. `inline` makes
+   utilities emit var(--brand) etc. directly, so they follow the theme on
+   whatever element carries data-theme. */
+@theme inline {
+  --color-surface: var(--bg);
+  --color-bgAlt: var(--bg-alt);
+  --color-card: var(--surface);
+  --color-terracotta: var(--brand);
+  --color-terracotta-hover: var(--brand-d);
+  --color-brandDd: var(--brand-dd);
+  --color-dark: var(--text);
+  --color-text2: var(--text2);
+  --color-muted: var(--muted);
+  --color-faint: var(--muted2);
+  --color-faint-darker: var(--muted3);
+  --color-inputBorder: var(--border);
+  --color-chipBg: var(--soft);
+  --color-chipBg-text: var(--text2);
+  --color-softH: var(--soft-h);
+  --color-secondary: var(--secondary);
+  --color-secondaryL: var(--secondary-l);
+  --color-positive-text: var(--gain);
+  --color-positive-bg: var(--gain-bg);
+  --color-gainD: var(--gain-d);
+  --color-negative-text: var(--loss);
+  --color-negative-bg: var(--loss-bg);
+  --color-lossD: var(--loss-d);
+  --color-lossL: var(--loss-l);
+  --color-tickerUp: var(--ticker-up);
+  --color-gold: var(--gold);
+  --color-rose: var(--rose);
+  --color-accentLine: #5b8a8f;
+
+  --font-sans: "Anuphan", sans-serif;
+}
+
+/* Default-palette colors in use, pinned to their v3 hex (v4 ships oklch). */
+@theme {
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+}
+
+/* Keep Tailwind v3 defaults that v4 changed, so the migration is visual no-op. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #e5e7eb; /* v3 gray-200 */
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 /* ===== Theme tokens (sunset / ocean / berry) ===== */
 [data-theme="sunset"]{--bg:#FAF5EC;--bg-alt:#FAF6ED;--surface:#ffffff;--text:#3D3328;--text2:#6B5D49;--muted:#8A7D6C;--muted2:#A89A86;--muted3:#B3A692;--border:#E0D5C2;--brand:#EC6530;--brand-d:#C24A1E;--brand-dd:#9A3614;--secondary:#FFAE6E;--secondary-l:#FFC79A;--soft:#FFE3E3;--soft-h:#FFD4D4;--gain:#1E9396;--gain-d:#177E81;--gain2:#3AA9AC;--gain3:#5FBEC0;--gain4:#8FDDDF;--gain5:#C4ECEC;--gain-bg:#DDF3F3;--ticker-up:#9FE3E4;--loss:#C73B22;--loss-d:#A8341C;--loss2:#D8482A;--loss-bg:#FCDFD4;--loss-l:#F5A98F;--gold:#E6A23C;--rose:#C76B8E;}

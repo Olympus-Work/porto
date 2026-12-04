@@ -99,7 +99,7 @@ const PriceModalForm: React.FC<{ activeAsset: Asset }> = ({ activeAsset }) => {
               onChange={(e) => setPrice(e.target.value.replace(/,/g, ''))}
               onFocus={() => setFocusedField('price')}
               onBlur={() => setFocusedField(null)}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
               autoFocus
               id="input-nav-price"
             />

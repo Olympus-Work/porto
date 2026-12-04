@@ -78,15 +78,15 @@ export const Login: React.FC = () => {
     <div className="min-h-screen flex items-stretch flex-wrap relative" data-screen-label="Login">
       {/* Absolute Language Switcher */}
       <div className="absolute top-4 right-4 z-50">
-        <div className="flex bg-chipBg backdrop-blur-sm rounded-full p-[3px] text-[12.5px] font-bold select-none shadow-sm">
+        <div className="flex bg-chipBg backdrop-blur-xs rounded-full p-[3px] text-[12.5px] font-bold select-none shadow-xs">
           <div onClick={() => setLanguage('th')} className={`px-[12px] py-[4px] rounded-full cursor-pointer transition-all duration-150 ${language === 'th' ? 'text-surface bg-dark' : 'text-muted bg-transparent hover:text-dark'}`}>TH</div>
           <div onClick={() => setLanguage('en')} className={`px-[12px] py-[4px] rounded-full cursor-pointer transition-all duration-150 ${language === 'en' ? 'text-surface bg-dark' : 'text-muted bg-transparent hover:text-dark'}`}>EN</div>
         </div>
       </div>
 
-      <div className="flex-1 min-w-[380px] bg-gradient-to-br from-terracotta via-terracotta-hover to-brandDd text-white p-14 flex flex-col justify-between min-h-[350px]">
+      <div className="flex-1 min-w-[380px] bg-linear-to-br from-terracotta via-terracotta-hover to-brandDd text-white p-14 flex flex-col justify-between min-h-[350px]">
         <div className="flex items-center gap-[11px]">
-          <div className="w-[34px] h-[34px] rounded-[9px] bg-white/95 flex items-center justify-center flex-shrink-0 shadow-sm">
+          <div className="w-[34px] h-[34px] rounded-[9px] bg-white/95 flex items-center justify-center shrink-0 shadow-xs">
             <img src="/porto-64.png" alt="Porto" className="w-[26px] h-[26px]" />
           </div>
           <div className="text-[19px] font-bold tracking-tight">Porto</div>
@@ -141,7 +141,7 @@ export const Login: React.FC = () => {
                   placeholder={t('login.namePlaceholder')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-[14px] py-[10px] rounded-[12px] border border-inputBorder bg-white text-[14.5px] text-dark focus:outline-none focus:border-terracotta transition-colors"
+                  className="w-full px-[14px] py-[10px] rounded-[12px] border border-inputBorder bg-white text-[14.5px] text-dark focus:outline-hidden focus:border-terracotta transition-colors"
                   id="input-auth-name"
                 />
               </div>
@@ -154,7 +154,7 @@ export const Login: React.FC = () => {
                 placeholder="you@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-[14px] py-[10px] rounded-[12px] border border-inputBorder bg-white text-[14.5px] text-dark focus:outline-none focus:border-terracotta transition-colors"
+                className="w-full px-[14px] py-[10px] rounded-[12px] border border-inputBorder bg-white text-[14.5px] text-dark focus:outline-hidden focus:border-terracotta transition-colors"
                 id="input-auth-email"
               />
             </div>
@@ -166,7 +166,7 @@ export const Login: React.FC = () => {
                 placeholder="••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-[14px] py-[10px] rounded-[12px] border border-inputBorder bg-white text-[14.5px] text-dark focus:outline-none focus:border-terracotta transition-colors"
+                className="w-full px-[14px] py-[10px] rounded-[12px] border border-inputBorder bg-white text-[14.5px] text-dark focus:outline-hidden focus:border-terracotta transition-colors"
                 id="input-auth-password"
               />
             </div>

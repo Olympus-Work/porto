@@ -31,7 +31,7 @@ export const TopNav: React.FC = () => {
   return (
     <nav className="sticky top-0 z-50 flex items-center justify-between gap-[16px] sm:gap-[20px] px-[16px] sm:px-[28px] py-[12px] sm:py-[14px] border-b border-[#eee3d2] bg-surface overflow-x-auto [&::-webkit-scrollbar]:hidden">
       <div className="flex items-center gap-[9px] cursor-pointer select-none" onClick={() => setPage('overview')}>
-        <img src="/porto-64.png" alt="Porto" className="w-[26px] h-[26px] flex-shrink-0" />
+        <img src="/porto-64.png" alt="Porto" className="w-[26px] h-[26px] shrink-0" />
         <span className="text-[17px] font-bold text-dark tracking-tight">Porto</span>
       </div>
 
@@ -43,7 +43,7 @@ export const TopNav: React.FC = () => {
         <span onClick={() => setPage('settings')} className={navLinkClass(page === 'settings')} id="nav-settings">{t('common.settings')}</span>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
 
         {/* Language Switcher */}
         <div className="flex bg-chipBg rounded-full p-[3px] text-[11.5px] sm:text-[12.5px] font-bold select-none">
@@ -60,7 +60,7 @@ export const TopNav: React.FC = () => {
         {/* Add Transaction Button */}
         <button
           onClick={handleAddClick}
-          className="px-[12px] sm:px-[18px] py-[8px] rounded-full bg-terracotta hover:opacity-88 text-white text-[13px] font-bold border-none cursor-pointer transition-all duration-150 active:scale-98 shadow-sm flex items-center justify-center gap-1.5 flex-shrink-0"
+          className="px-[12px] sm:px-[18px] py-[8px] rounded-full bg-terracotta text-white text-[13px] font-bold border-none cursor-pointer transition-all duration-150 shadow-xs flex items-center justify-center gap-1.5 shrink-0"
           id="btn-add-txn"
         >
           <span className="sm:hidden text-base leading-none">+</span>
@@ -70,7 +70,7 @@ export const TopNav: React.FC = () => {
         {/* Logout Button */}
         <button
           onClick={logout}
-          className="px-[10px] sm:px-[13px] py-[8px] rounded-full bg-transparent hover:bg-chipBg text-muted hover:text-dark text-[12.5px] font-bold border border-inputBorder cursor-pointer transition-all duration-150 whitespace-nowrap flex items-center justify-center flex-shrink-0"
+          className="px-[10px] sm:px-[13px] py-[8px] rounded-full bg-transparent hover:bg-chipBg text-muted hover:text-dark text-[12.5px] font-bold border border-inputBorder cursor-pointer transition-all duration-150 whitespace-nowrap flex items-center justify-center shrink-0"
           id="btn-logout"
           aria-label={t('common.logout')}
           title={t('common.logout')}

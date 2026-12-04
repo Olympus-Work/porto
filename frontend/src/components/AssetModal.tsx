@@ -263,7 +263,7 @@ const AssetModalForm: React.FC = () => {
               value={selectedPortfolioId}
               onChange={(e) => setPortfolioId(e.target.value)}
               disabled={isEdit}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors outline-none cursor-pointer shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors outline-hidden cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
               id="select-asset-port"
             >
               {portfolios.map((p) => (
@@ -281,7 +281,7 @@ const AssetModalForm: React.FC = () => {
               value={type}
               onChange={(e) => handleTypeChange(e.target.value as typeof type)}
               disabled={isEdit}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors outline-none cursor-pointer shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors outline-hidden cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
               id="select-asset-type"
             >
               <option value="crypto">{language === 'th' ? 'Crypto (ราคาจาก CoinGecko)' : 'Crypto (Price from CoinGecko)'}</option>
@@ -383,7 +383,7 @@ const AssetModalForm: React.FC = () => {
               value={symbol}
               onChange={(e) => setSymbol(e.target.value)}
               disabled={isEdit}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
               id="input-asset-symbol"
             />
           </div>
@@ -396,7 +396,7 @@ const AssetModalForm: React.FC = () => {
               placeholder={language === 'th' ? 'เช่น Bitcoin, ปตท.' : 'e.g. Bitcoin, PTT'}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+              className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
               id="input-asset-name"
             />
           </div>
@@ -416,7 +416,7 @@ const AssetModalForm: React.FC = () => {
                 onChange={(e) => setNav(e.target.value.replace(/,/g, ''))}
                 onFocus={() => setFocusedField('nav')}
                 onBlur={() => setFocusedField(null)}
-                className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+                className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
                 id="input-asset-nav"
               />
             </div>
@@ -444,7 +444,7 @@ const AssetModalForm: React.FC = () => {
                   step="any"
                   value={oQty}
                   onChange={(e) => setOQty(e.target.value)}
-                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
                   id="input-opening-qty"
                 />
               </div>
@@ -455,7 +455,7 @@ const AssetModalForm: React.FC = () => {
                   type="date"
                   value={oDate}
                   onChange={(e) => setODate(e.target.value)}
-                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors cursor-pointer shadow-sm"
+                  className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors cursor-pointer shadow-xs"
                   id="input-opening-date"
                 />
               </div>
@@ -474,7 +474,7 @@ const AssetModalForm: React.FC = () => {
                     onChange={(e) => setOPrice(e.target.value.replace(/,/g, ''))}
                     onFocus={() => setFocusedField('oPrice')}
                     onBlur={() => setFocusedField(null)}
-                    className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+                    className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
                     id="input-opening-price"
                   />
                 </div>
@@ -488,7 +488,7 @@ const AssetModalForm: React.FC = () => {
                     onChange={(e) => setOFee(e.target.value.replace(/,/g, ''))}
                     onFocus={() => setFocusedField('oFee')}
                     onBlur={() => setFocusedField(null)}
-                    className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-none focus:border-terracotta transition-colors shadow-sm"
+                    className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
                     id="input-opening-fee"
                   />
                 </div>
