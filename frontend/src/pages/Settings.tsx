@@ -5,6 +5,7 @@ import { THEMES, themeMeta, themeOrder } from '../utils/themes';
 import { Download, Upload, X } from 'lucide-react';
 import { apiClient } from '../api/apiClient';
 import { apiErrorMessage } from '../api/apiError';
+import { localYmd } from '../utils/date';
 
 export const Settings: React.FC = () => {
   const { theme, setTheme } = useStore();
@@ -51,7 +52,7 @@ export const Settings: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `porto-backup-${new Date().toISOString().split('T')[0]}.porto`;
+      a.download = `porto-backup-${localYmd()}.porto`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
