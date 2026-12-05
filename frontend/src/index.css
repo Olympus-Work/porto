@@ -78,13 +78,10 @@ html, body {
   min-height: 100vh;
 }
 
-/* v3 parity: v3 preflight's `input::placeholder, textarea::placeholder
-   { color: #9ca3af }` out-specified a bare `::placeholder { color: var(--muted3) }`,
-   so placeholders were always gray-400. v4's preflight is layered and would
-   lose to an unlayered rule, so state the v3 result explicitly (unlayered).
-   Switch to var(--muted3) here if themed placeholders are wanted. */
+/* Themed placeholders: unlayered so they beat v4's layered preflight
+   (`::placeholder { color: color-mix(currentcolor 50%, transparent) }`). */
 input::placeholder,
-textarea::placeholder { color: #9ca3af; }
+textarea::placeholder { color: var(--muted3); }
 
 /* Custom classes */
 .tabular-nums {

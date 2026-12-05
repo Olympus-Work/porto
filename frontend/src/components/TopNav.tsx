@@ -60,7 +60,7 @@ export const TopNav: React.FC = () => {
         {/* Add Transaction Button */}
         <button
           onClick={handleAddClick}
-          className="px-[12px] sm:px-[18px] py-[8px] rounded-full bg-terracotta text-white text-[13px] font-bold border-none cursor-pointer transition-all duration-150 shadow-xs flex items-center justify-center gap-1.5 shrink-0"
+          className="px-[12px] sm:px-[18px] py-[8px] rounded-full bg-terracotta hover:opacity-88 text-white text-[13px] font-bold border-none cursor-pointer transition-all duration-150 active:scale-98 shadow-xs flex items-center justify-center gap-1.5 shrink-0"
           id="btn-add-txn"
         >
           <span className="sm:hidden text-base leading-none">+</span>
