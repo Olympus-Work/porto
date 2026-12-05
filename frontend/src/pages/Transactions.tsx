@@ -125,7 +125,7 @@ export const Transactions: React.FC = () => {
       <div className="flex items-center justify-between gap-3 pt-[28px] pb-[18px] border-b">
         <div className="flex items-center gap-2.5 min-w-0">
           <h2 className="text-[20px] sm:text-[22px] font-bold text-dark truncate">{t('transactions.title')}</h2>
-          <span className="text-xs.5 text-faint-darker font-bold bg-chipBg px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+          <span className="text-faint-darker font-bold bg-chipBg px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
             {mergedRows.length} {t('overview.itemsCount')}
           </span>
         </div>
@@ -142,7 +142,7 @@ export const Transactions: React.FC = () => {
       {/* Empty State */}
       {!hasTxs && (
         <div className="bg-white border rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
-          <span className="text-sm.5 text-muted">{t('transactions.noTx')}</span>
+          <span className="text-muted">{t('transactions.noTx')}</span>
         </div>
       )}
 
@@ -176,7 +176,7 @@ export const Transactions: React.FC = () => {
                       key={`l-${ltx.id}`}
                       className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b last:border-none`}
                     >
-                      <td className={`text-muted ${isMobile ? 'text-[11px]' : 'text-xs.5'} font-medium select-none`}>
+                      <td className={`text-muted ${isMobile ? 'text-[11px]' : ''} font-medium select-none`}>
                         {isMobile ? new Date(ltx.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : formatDate(ltx.date)}
                       </td>
                       {!isMobile && (
@@ -190,9 +190,9 @@ export const Transactions: React.FC = () => {
                         <span className="font-bold text-dark truncate">{ltx.liability?.name || (language === 'th' ? 'หนี้สิน' : 'Liability')}</span>
                         {isMobile && <span className="text-[10px] text-muted truncate">{language === 'th' ? 'หนี้สิน' : 'Liabilities'}</span>}
                       </td>
-                      {!isMobile && <td className="text-muted text-xs.5 font-medium">{language === 'th' ? 'หนี้สิน' : 'Liabilities'}</td>}
-                      {!isMobile && <td className="text-right font-semibold tabular-nums text-muted text-xs.5">—</td>}
-                      {!isMobile && <td className="text-right font-semibold text-muted text-xs.5">—</td>}
+                      {!isMobile && <td className="text-muted font-medium">{language === 'th' ? 'หนี้สิน' : 'Liabilities'}</td>}
+                      {!isMobile && <td className="text-right font-semibold tabular-nums text-muted">—</td>}
+                      {!isMobile && <td className="text-right font-semibold text-muted">—</td>}
                       <td className="text-right tabular-nums flex flex-col items-end justify-center">
                         <span className="font-bold text-dark text-sm leading-none">{formatNativePrimary(Number(ltx.amount), ccy)}</span>
                         {isMobile && (
@@ -221,7 +221,7 @@ export const Transactions: React.FC = () => {
                     key={txn.id}
                     className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b last:border-none`}
                   >
-                    <td className={`text-muted ${isMobile ? 'text-[11px]' : 'text-xs.5'} font-medium select-none`}>
+                    <td className={`text-muted ${isMobile ? 'text-[11px]' : ''} font-medium select-none`}>
                       {isMobile ? new Date(txn.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : formatDate(txn.date)}
                     </td>
                     {!isMobile && (
@@ -239,7 +239,7 @@ export const Transactions: React.FC = () => {
                       <span className="font-bold text-dark">{asset.symbol}</span>
                       {isMobile && <span className="text-[10px] text-muted truncate">{asset.portfolio?.name || '—'}</span>}
                     </td>
-                    {!isMobile && <td className="text-muted text-xs.5 font-medium">{asset.portfolio?.name || '—'}</td>}
+                    {!isMobile && <td className="text-muted font-medium">{asset.portfolio?.name || '—'}</td>}
                     {!isMobile && (
                       <td className="text-right font-semibold tabular-nums text-sm">
                         {formatQty(Number(txn.quantity), asset.type)}
@@ -248,10 +248,10 @@ export const Transactions: React.FC = () => {
                     {!isMobile && (
                       <td className="text-right tabular-nums flex flex-col items-end">
                         {isDep ? (
-                          <span className="font-semibold text-muted text-xs.5">—</span>
+                          <span className="font-semibold text-muted">—</span>
                         ) : (
                           <>
-                            <span className="font-semibold text-muted text-xs.5">{formatNativePrimary(Number(txn.price), asset.currency)}</span>
+                            <span className="font-semibold text-muted">{formatNativePrimary(Number(txn.price), asset.currency)}</span>
                             <span className="text-[10.5px] text-faint font-bold mt-0.5">{formatNativeSecondary(Number(txn.price), asset.currency)}</span>
                           </>
                         )}

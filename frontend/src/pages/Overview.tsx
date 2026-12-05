@@ -721,11 +721,11 @@ export const Overview: React.FC = () => {
     <div className="flex flex-col py-6 select-none" data-screen-label="Overview">
       {/* 1. Hero Net Worth */}
       <div className="flex flex-col items-center gap-1.5 py-8 text-center">
-        <h2 className="text-xs.5 md:text-sm font-semibold text-muted tracking-wide">{t('overview.netWorth')}</h2>
+        <h2 className="md:text-sm font-semibold text-muted tracking-wide">{t('overview.netWorth')}</h2>
         <span className="text-[34px] md:text-[52px] font-bold text-dark tabular-nums tracking-tight leading-none">
           {formatMoney(netWorth)}
         </span>
-        <div className="flex items-center gap-2.5 text-xs.5 md:text-sm flex-wrap justify-center mt-1">
+        <div className="flex items-center gap-2.5 md:text-sm flex-wrap justify-center mt-1">
           {totalCost > 0 && (
             <div
               className={`px-3 py-0.5 rounded-full font-bold select-none ${
@@ -756,16 +756,16 @@ export const Overview: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 max-w-[650px] mx-auto w-full px-2">
         <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-xs border">
           <span className="text-xs font-semibold text-muted">{t('overview.totalAssets')}</span>
-          <span className="text-lg.5 font-bold text-dark tabular-nums">{formatMoney(totalAssets, true)}</span>
+          <span className="font-bold text-dark tabular-nums">{formatMoney(totalAssets, true)}</span>
         </div>
         <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-xs border">
           <span className="text-xs font-semibold text-muted">{t('overview.liabilities')}</span>
-          <span className="text-lg.5 font-bold text-lossD tabular-nums">{formatMoney(totalLiabilities, true)}</span>
+          <span className="font-bold text-lossD tabular-nums">{formatMoney(totalLiabilities, true)}</span>
         </div>
         <div className="bg-white rounded-2xl p-4 flex flex-col gap-1 shadow-xs border">
           <span className="text-xs font-semibold text-muted">{t('overview.todayPl')}</span>
           <span
-            className={`text-lg.5 font-bold tabular-nums ${
+            className={`font-bold tabular-nums ${
               todayPl >= 0 ? 'text-positive-text' : 'text-negative-text'
             }`}
           >
@@ -847,10 +847,10 @@ export const Overview: React.FC = () => {
 
       {/* 4. Empty State */}
       {!hasAssets && (
-        <div className="bg-white border rounded-2.5xl p-10 text-center flex flex-col items-center gap-3 mt-10 select-none">
+        <div className="bg-white border p-10 text-center flex flex-col items-center gap-3 mt-10 select-none">
           <HelpCircle size={38} />
-          <h3 className="text-base.5 font-bold text-dark">{t('overview.emptyTitle')}</h3>
-          <p className="text-xs.5 text-muted max-w-[340px]">
+          <h3 className="font-bold text-dark">{t('overview.emptyTitle')}</h3>
+          <p className="text-muted max-w-[340px]">
             {t('overview.emptyDesc')}
           </p>
           <div className="flex gap-2.5 mt-2 flex-wrap">

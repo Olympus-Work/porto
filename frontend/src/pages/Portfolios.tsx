@@ -444,7 +444,7 @@ export const Portfolios: React.FC = () => {
       {/* Empty State */}
       {portfolios.length === 0 && (
         <div className="bg-white border rounded-[22px] p-10 text-center flex flex-col items-center gap-3 mt-6">
-          <span className="text-sm.5 text-muted">
+          <span className="text-muted">
             {language === 'th'
               ? 'ยังไม่มีพอร์ตการลงทุนในระบบ กด "+ สร้างพอร์ต" เพื่อเริ่มต้น'
               : 'No portfolios found. Click "+ Create Portfolio" to start.'}
@@ -489,10 +489,10 @@ export const Portfolios: React.FC = () => {
         {/* Portfolio Drag Overlay */}
         <DragOverlay>
           {activePortfolioId ? (
-            <div className="bg-white rounded-2.5xl p-5 border-2 shadow-xl opacity-90">
+            <div className="bg-white p-5 border-2 shadow-xl opacity-90">
               <div className="flex items-center gap-3">
                 <GripVertical size={16} className="text-terracotta" />
-                <span className="text-md.5 font-bold text-dark">
+                <span className="font-bold text-dark">
                   {portfolioSections.find((p) => p.id === activePortfolioId)?.name}
                 </span>
               </div>
@@ -559,7 +559,7 @@ const PortfolioCardContent: React.FC<PortfolioCardContentProps> = ({
           <GripVertical size={18} />
         </button>
         <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: p.colorHex }}></div>
-        <span className="text-md.5 font-bold text-dark">{p.name}</span>
+        <span className="font-bold text-dark">{p.name}</span>
         <span className="text-base font-bold text-dark tabular-nums ml-1">
           {formatMoney(p.valueThb)}
         </span>
@@ -620,7 +620,7 @@ const PortfolioCardContent: React.FC<PortfolioCardContentProps> = ({
 
       {/* Holdings list (with asset-level DnD) */}
       {!p.hasHoldings ? (
-        <span className="text-xs.5 text-faint-darker font-medium py-2">{t('portfolios.noAssetsInPort')}</span>
+        <span className="text-faint-darker font-medium py-2">{t('portfolios.noAssetsInPort')}</span>
       ) : (
         <DndContext
           sensors={sensors}
@@ -755,10 +755,10 @@ const AssetRowContent: React.FC<AssetRowContentProps> = ({
       {!isMobile && (
         <td className="text-right tabular-nums flex flex-col items-end">
           {isDep ? (
-            <span className="font-semibold text-muted text-xs.5">—</span>
+            <span className="font-semibold text-muted">—</span>
           ) : (
             <>
-              <span className="font-semibold text-muted text-xs.5">{formatNativePrimary(h.avgCost, h.currency)}</span>
+              <span className="font-semibold text-muted">{formatNativePrimary(h.avgCost, h.currency)}</span>
               <span className="text-[10.5px] text-faint font-bold mt-0.5">{formatNativeSecondary(h.avgCost, h.currency)}</span>
             </>
           )}
@@ -767,10 +767,10 @@ const AssetRowContent: React.FC<AssetRowContentProps> = ({
       {!isMobile && (
         <td className="text-right tabular-nums flex flex-col items-end">
           {isDep ? (
-            <span className="font-semibold text-xs.5">—</span>
+            <span className="font-semibold">—</span>
           ) : (
             <>
-              <span className="font-semibold text-xs.5">{formatNativePrimary(h.currentPrice, h.currency)}</span>
+              <span className="font-semibold">{formatNativePrimary(h.currentPrice, h.currency)}</span>
               <span className="text-[10.5px] text-faint font-bold mt-0.5">{formatNativeSecondary(h.currentPrice, h.currency)}</span>
             </>
           )}
@@ -794,10 +794,10 @@ const AssetRowContent: React.FC<AssetRowContentProps> = ({
       {!isMobile && (
         <td className="text-right tabular-nums flex flex-col items-end">
           {isDep ? (
-            <span className="font-bold text-faint text-xs.5">—</span>
+            <span className="font-bold text-faint">—</span>
           ) : (
             <>
-              <span className={`font-bold text-xs.5 ${isUp ? 'text-positive-text' : 'text-negative-text'}`}>
+              <span className={`font-bold ${isUp ? 'text-positive-text' : 'text-negative-text'}`}>
                 {isUp ? '+' : ''}{formatMoneyPrimary(h.plThb, h.currency)}
               </span>
               <span className="text-[10.5px] text-faint font-bold mt-0.5">
