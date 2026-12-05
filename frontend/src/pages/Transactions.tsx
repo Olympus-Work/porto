@@ -176,7 +176,7 @@ export const Transactions: React.FC = () => {
                       key={`l-${ltx.id}`}
                       className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b last:border-none`}
                     >
-                      <td className={`text-muted ${isMobile ? 'text-[11px]' : ''} font-medium select-none`}>
+                      <td className={`text-muted ${isMobile ? 'text-[11px] ' : ''}font-medium select-none`}>
                         {isMobile ? new Date(ltx.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : formatDate(ltx.date)}
                       </td>
                       {!isMobile && (
@@ -221,7 +221,7 @@ export const Transactions: React.FC = () => {
                     key={txn.id}
                     className={`grid ${isMobile ? 'grid-cols-[70px_1fr_1fr_60px] gap-2' : 'grid-cols-[110px_90px_1.5fr_1.2fr_1fr_1.1fr_1.2fr_68px] gap-2.5'} px-3 py-3 items-center rounded-xl hover:bg-surface transition-colors duration-150 border-b last:border-none`}
                   >
-                    <td className={`text-muted ${isMobile ? 'text-[11px]' : ''} font-medium select-none`}>
+                    <td className={`text-muted ${isMobile ? 'text-[11px] ' : ''}font-medium select-none`}>
                       {isMobile ? new Date(txn.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : formatDate(txn.date)}
                     </td>
                     {!isMobile && (
