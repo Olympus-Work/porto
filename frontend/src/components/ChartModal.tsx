@@ -133,7 +133,7 @@ export const ChartModal: React.FC = () => {
   return (
     <div
       onClick={() => closeModal('chart')}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-5 animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-5"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -169,8 +169,8 @@ export const ChartModal: React.FC = () => {
         {hasData && !isLoading && !isError && (
           <div className="flex justify-between items-end select-none flex-wrap gap-4">
             <div className="flex items-baseline gap-2.5">
-              <span className="text-2xl.5 font-bold text-dark tabular-nums leading-none">{currentPriceStr}</span>
-              <span className={`text-sm.5 font-bold flex items-center gap-0.5 ${isUp ? 'text-positive-text' : 'text-negative-text'}`}>
+              <span className="font-bold text-dark tabular-nums leading-none">{currentPriceStr}</span>
+              <span className={`font-bold flex items-center gap-0.5 ${isUp ? 'text-positive-text' : 'text-negative-text'}`}>
                 {isUp ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                 {changePctStr}
               </span>
@@ -200,7 +200,7 @@ export const ChartModal: React.FC = () => {
         )}
 
         {isError && (
-          <div className="flex flex-col items-center justify-center min-h-[190px] mt-6 text-center text-xs.5 text-lossD bg-negative-bg rounded-xl p-4">
+          <div className="flex flex-col items-center justify-center min-h-[190px] mt-6 text-center text-lossD bg-negative-bg rounded-xl p-4">
             {language === 'th' ? 'ไม่สามารถดึงข้อมูลประวัติราคาได้ในขณะนี้' : 'Unable to fetch price history at this time'}
           </div>
         )}

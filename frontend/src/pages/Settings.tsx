@@ -176,8 +176,8 @@ export const Settings: React.FC = () => {
 
       {/* Export / Import Modal */}
       {modalType && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-[24px] w-full max-w-[440px] p-[28px] shadow-xl relative animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs duration-200">
+          <div className="bg-white rounded-[24px] w-full max-w-[440px] p-[28px] shadow-xl relative duration-200">
             <button
               onClick={resetModal}
               className="absolute top-[20px] right-[20px] p-[8px] rounded-full hover:bg-surface text-muted transition-colors"

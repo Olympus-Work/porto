@@ -243,7 +243,7 @@ const AssetModalForm: React.FC = () => {
   return (
     <div
       onClick={() => closeModal('asset')}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-5 animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-5"
     >
       <div
         onClick={(e) => e.stopPropagation()}

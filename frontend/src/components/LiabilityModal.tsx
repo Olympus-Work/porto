@@ -123,7 +123,7 @@ const LiabilityModalForm: React.FC = () => {
     'w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs';
 
   return (
-    <div onClick={close} className="fixed inset-0 z-[100] flex items-center justify-center p-5 animate-fade-in">
+    <div onClick={close} className="fixed inset-0 z-[100] flex items-center justify-center p-5">
       <div
         onClick={(e) => e.stopPropagation()}
         className="bg-surface rounded-[24px] py-[26px] px-[28px] w-full max-w-[440px] max-h-[88vh] overflow-y-auto shadow-2xl relative"
