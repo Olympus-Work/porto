@@ -11,6 +11,7 @@ import {
 import { TransactionsService } from './transactions.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { UserPayload } from '../auth/current-user.decorator';
+import { AllowApiToken } from '../api-tokens/allow-api-token.decorator';
 import {
   IsEnum,
   IsOptional,
@@ -52,6 +53,7 @@ class CreateTransactionDto {
 export class TransactionsController {
   constructor(private transactionsService: TransactionsService) {}
 
+  @AllowApiToken()
   @Get()
   async findAll(@CurrentUser() user: UserPayload) {
     return this.transactionsService.findAll(user.userId);

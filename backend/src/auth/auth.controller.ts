@@ -4,6 +4,7 @@ import { AuthService } from './auth.service';
 import { Public } from './public.decorator';
 import { CurrentUser } from './current-user.decorator';
 import type { UserPayload } from './current-user.decorator';
+import { AllowApiToken } from '../api-tokens/allow-api-token.decorator';
 import { IsEmail, IsNotEmpty, MinLength } from 'class-validator';
 
 class RegisterDto {
@@ -59,6 +60,7 @@ export class AuthController {
     };
   }
 
+  @AllowApiToken()
   @Get('me')
   me(@CurrentUser() user: UserPayload) {
     return user;

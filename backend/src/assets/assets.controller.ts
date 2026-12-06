@@ -11,6 +11,7 @@ import {
 import { AssetsService } from './assets.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { UserPayload } from '../auth/current-user.decorator';
+import { AllowApiToken } from '../api-tokens/allow-api-token.decorator';
 import {
   IsNotEmpty,
   IsEnum,
@@ -78,11 +79,13 @@ class ReorderAssetsDto {
 export class AssetsController {
   constructor(private assetsService: AssetsService) {}
 
+  @AllowApiToken()
   @Get()
   async findAll(@CurrentUser() user: UserPayload) {
     return this.assetsService.findAll(user.userId);
   }
 
+  @AllowApiToken()
   @Get(':id')
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,

@@ -5,6 +5,7 @@ import { Transaction } from './transactions/entities/transaction.entity';
 import { Liability } from './liabilities/entities/liability.entity';
 import { LiabilityTransaction } from './liabilities/entities/liability-transaction.entity';
 import { NetWorthHistory } from './net-worth/entities/net-worth-history.entity';
+import { ApiToken } from './api-tokens/entities/api-token.entity';
 
 export const ENTITIES = [
   User,
@@ -14,4 +15,5 @@ export const ENTITIES = [
   Liability,
   LiabilityTransaction,
   NetWorthHistory,
+  ApiToken,
 ];

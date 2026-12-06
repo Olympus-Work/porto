@@ -11,6 +11,7 @@ import { NetWorthHistory } from '../net-worth/entities/net-worth-history.entity'
 import { SeedModule } from '../seed/seed.module';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { ApiTokensModule } from '../api-tokens/api-tokens.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
       },
     }),
     SeedModule,
+    ApiTokensModule,
   ],
   controllers: [AuthController],
   providers: [

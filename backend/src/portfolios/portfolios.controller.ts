@@ -11,6 +11,7 @@ import {
 import { PortfoliosService } from './portfolios.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { UserPayload } from '../auth/current-user.decorator';
+import { AllowApiToken } from '../api-tokens/allow-api-token.decorator';
 import {
   IsNotEmpty,
   IsOptional,
@@ -53,11 +54,13 @@ class ReorderPortfolioDto {
 export class PortfoliosController {
   constructor(private portfoliosService: PortfoliosService) {}
 
+  @AllowApiToken()
   @Get()
   async findAll(@CurrentUser() user: UserPayload) {
     return this.portfoliosService.findAll(user.userId);
   }
 
+  @AllowApiToken()
   @Get(':id')
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
