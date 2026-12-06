@@ -1,6 +1,6 @@
 # Porto — Personal Net Worth & Investment Tracker
 
-A full-stack web application for tracking personal net worth across crypto, Thai/US stocks, mutual funds, deposits, and liabilities. Default base currency is USD, with concurrent dual-currency display support for both USD and THB. Each asset is denominated in its own native currency (THB or USD), set at creation. Live prices via Binance + Yahoo Finance. AI agents (Hermes Agent, Claude, etc.) can read your data through a read-only **MCP** endpoint. Deployable as a single service on Railway.
+A full-stack web application for tracking personal net worth across crypto, Thai/US stocks, mutual funds, deposits, and liabilities. Default base currency is USD, with concurrent dual-currency display support for both USD and THB. Each asset is denominated in its own native currency (THB or USD), set at creation. Live prices via Binance + Yahoo Finance. A savings-rate view shows how much new money you put in each month, quarter or year, and what % of your portfolio that is. AI agents (Hermes Agent, Claude, etc.) can read your data through a read-only **MCP** endpoint. Deployable as a single service on Railway.
 
 **Current version:** `1.0.14`
 
@@ -215,6 +215,18 @@ Tools: `get_net_worth_summary`, `get_net_worth_history`, `list_holdings`, `list_
 
 Setup for Claude Code, Claude Desktop and curl, plus tool arguments, is in [`backend/src/mcp/README.md`](backend/src/mcp/README.md).
 
+## Savings Rate
+
+The Overview page has a **Savings Rate** card with a Month / Quarter / Year toggle. It answers "how much did I save, and how big is that relative to my portfolio?"
+
+- **Savings** = net new money: buys + deposits − sells − withdrawals, fees included. Price gains don't count, and short positions are excluded.
+- **% of portfolio** = savings ÷ total assets in the last net-worth snapshot **before** the period started. It shows "—" when there is no earlier snapshot.
+- USD trades convert at the fx rate of the snapshot on or before the trade date, or the current rate when there is none.
+- The current period is marked as in progress, and the header shows the average % over completed periods.
+- If you deposit into a cash asset and then buy stock, also record a withdrawal from the cash asset. Otherwise the same money is counted twice.
+
+Data comes from `GET /api/net-worth/savings?period=month|quarter|year`. The same data is available to AI agents through the `get_savings_rate` MCP tool.
+
 ## Demo Mode
 
 `POST /api/auth/demo` creates a fresh isolated user (`is_demo=true`) with seed data: 3 portfolios, 10 assets, 15 transactions, 3 liabilities, 12 months of net-worth history. The Login page has a **Try Demo** button. An hourly cron deletes demo users older than 48 hours (their data cascades away with them).
@@ -255,5 +267,6 @@ Brand mark "design 3a" — a sunset-orange squircle with a 3-segment allocation 
 - **Treemap** — net-worth breakdown on the Overview page; uses min-area redistribution for legibility
 - **Sankey diagram** — fund-flow visualisation showing portfolio allocations
 - **Line / area charts** — price history rendered with raw SVG paths and linear gradients
+- **Savings bar chart** — net savings per month / quarter / year with % of portfolio; withdrawals drop below the baseline
 
 All charts are built with vanilla SVG primitives (no D3 or external chart libraries).
