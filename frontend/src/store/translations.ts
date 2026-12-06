@@ -154,6 +154,7 @@ export const translations: TranslationTree = {
     savingsPct: { th: '% ของพอร์ตต้นงวด', en: '% of portfolio at start' },
     savingsAvg: { th: 'เฉลี่ย', en: 'Average' },
     savingsPartial: { th: 'งวดปัจจุบัน (ยังไม่จบ)', en: 'Current period (in progress)' },
+    savingsError: { th: 'โหลดข้อมูลอัตราการออมไม่สำเร็จ ลองใหม่อีกครั้ง', en: 'Could not load the savings rate. Please try again.' },
     savingsEmpty: { th: 'ยังไม่มีรายการซื้อ/ฝาก', en: 'No buy or deposit transactions yet' },
     savingsNote: { th: 'เงินออม = ซื้อ + ฝาก − ขาย − ถอน (รวมค่าธรรมเนียม) ไม่รวมกำไรจากราคา และไม่รวมสถานะ short · % เทียบกับมูลค่าสินทรัพย์รวมจาก snapshot ล่าสุดก่อนเริ่มงวด', en: 'Savings = buys + deposits − sells − withdrawals (incl. fees), excluding price gains and short positions · % is vs total assets in the last snapshot before the period starts' },
   },
