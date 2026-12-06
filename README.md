@@ -1,17 +1,18 @@
 # Porto — Personal Net Worth & Investment Tracker
 
-A full-stack web application for tracking personal net worth across crypto, Thai/US stocks, mutual funds, deposits, and liabilities. Default base currency is USD, with concurrent dual-currency display support for both USD and THB. Each asset is denominated in its own native currency (THB or USD), set at creation. Live prices via Binance + Yahoo Finance. Deployable as a single service on Railway.
+A full-stack web application for tracking personal net worth across crypto, Thai/US stocks, mutual funds, deposits, and liabilities. Default base currency is USD, with concurrent dual-currency display support for both USD and THB. Each asset is denominated in its own native currency (THB or USD), set at creation. Live prices via Binance + Yahoo Finance. AI agents (Hermes Agent, Claude, etc.) can read your data through a read-only **MCP** endpoint. Deployable as a single service on Railway.
 
-**Current version:** `1.0.7`
+**Current version:** `1.0.13`
 
 ## Stack
 
 | Layer | Tech |
 |-------|------|
-| Frontend | React 19 · Vite · TypeScript · Tailwind CSS |
+| Frontend | React 19 · Vite 8 · TypeScript 6 · Tailwind CSS 4 |
 | State | TanStack Query (server) · Zustand (client) |
-| Backend | NestJS 11 · TypeORM · PostgreSQL |
-| Auth | JWT (bcrypt passwords) |
+| Backend | NestJS 12 · TypeORM · PostgreSQL (Node ≥ 24.9) |
+| Auth | JWT (bcrypt passwords) · read-only API tokens |
+| AI access | MCP (Streamable HTTP) via `@modelcontextprotocol/sdk` |
 | Prices | Binance API · Yahoo Finance API |
 | Deploy | Railway (single service — NestJS serves React build) |
 
@@ -117,9 +118,11 @@ porto/
 │       ├── pages/          # Login, Overview, Portfolios, Transactions,
 │       │                   # Liabilities, Settings
 │       └── store/          # Zustand store (auth, page, modals, currency)
-├── backend/                # NestJS 11 + TypeORM
+├── backend/                # NestJS 12 + TypeORM
 │   └── src/
 │       ├── auth/           # JWT register / login / demo
+│       ├── api-tokens/     # Read-only API tokens (for scripts / AI agents)
+│       ├── mcp/            # Remote MCP endpoint (read-only tools) + client setup README
 │       ├── portfolios/     # Portfolio CRUD
 │       ├── assets/         # Asset CRUD (crypto|th|us|fund|deposit)
 │       ├── transactions/   # Transaction CRUD (with createdAt timestamp)
@@ -137,13 +140,13 @@ porto/
 
 ## API Routes
 
-All routes are prefixed with `/api` and require JWT except auth endpoints.
+All routes are prefixed with `/api` and require a session JWT except auth endpoints. Routes marked † also accept a read-only API token.
 
 ```
 POST   /api/auth/register
 POST   /api/auth/login
 POST   /api/auth/demo          # creates isolated demo user with seed data
-GET    /api/auth/me
+GET    /api/auth/me                       †
 POST   /api/auth/clear         # wipe all user data
 
 GET/POST/PATCH/DELETE  /api/portfolios/:id?
@@ -151,12 +154,18 @@ GET/POST/PATCH/DELETE  /api/assets/:id?
 GET/POST/DELETE        /api/transactions/:id?
 GET/POST/PATCH/DELETE  /api/liabilities/:id?
 
-GET   /api/net-worth/summary
-GET   /api/net-worth/history?days=365
+GET   /api/net-worth/summary               †
+GET   /api/net-worth/history?days=365      †
 POST  /api/net-worth/snapshot
 
 POST  /api/backup/export
 POST  /api/backup/import
+
+GET    /api/api-tokens                     # list your tokens (session JWT only)
+POST   /api/api-tokens                     # create; plaintext shown once
+DELETE /api/api-tokens/:id                 # revoke
+
+POST  /api/mcp                             # MCP endpoint (API token or JWT)
 
 GET   /api/prices/crypto?ids=bitcoin,ethereum&vs_currencies=thb,usd
 GET   /api/prices/crypto/:coinId/history?days=30
@@ -164,6 +173,8 @@ GET   /api/prices/stock/:symbol
 GET   /api/prices/stock/:symbol/history?range=1M
 GET   /api/prices/fx
 ```
+
+Besides the † routes above, API tokens are accepted on: `GET /api/portfolios`, `GET /api/portfolios/:id`, `GET /api/assets`, `GET /api/assets/:id`, `GET /api/transactions`, `GET /api/liabilities`, `GET /api/liabilities/transactions`, and every `GET /api/prices/*` route. Every other route rejects a token with 403.
 
 ## Build & Deploy (Railway)
 
@@ -184,6 +195,25 @@ NestJS serves the React SPA from `backend/public/` and falls back to `index.html
 3. Set env vars: `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `NODE_ENV=production`
 4. Railway runs `npm run build:all` then `node dist/main`
 
+## AI Access (MCP)
+
+Porto exposes a remote, **read-only** [MCP](https://modelcontextprotocol.io) server at `POST /api/mcp` (Streamable HTTP, stateless), so an AI agent can analyse your portfolio.
+
+1. In the app, open **Settings → API tokens** and create a token (`porto_…`). Copy it right away, because it is shown only once.
+2. Point your client at `https://<your-host>/api/mcp` with the header `Authorization: Bearer porto_…`. Hermes Agent example:
+
+   ```yaml
+   mcp_servers:
+     porto:
+       url: "https://<your-host>/api/mcp"
+       headers:
+         Authorization: "Bearer ${PORTO_API_TOKEN}"
+   ```
+
+Tools: `get_net_worth_summary`, `get_net_worth_history`, `list_holdings`, `list_portfolios`, `list_transactions`, `list_liabilities`, `get_fx_rate`. None of them can change data.
+
+Setup for Claude Code, Claude Desktop and curl, plus tool arguments, is in [`backend/src/mcp/README.md`](backend/src/mcp/README.md).
+
 ## Demo Mode
 
 `POST /api/auth/demo` creates a fresh isolated user (`is_demo=true`) with seed data: 3 portfolios, 10 assets, 15 transactions, 3 liabilities, 12 months of net-worth history. The Login page has a **Try Demo** button. An hourly cron deletes demo users older than 48 hours (their data cascades away with them).
@@ -192,6 +222,7 @@ NestJS serves the React SPA from `backend/public/` and falls back to `index.html
 
 - **JWT auth** — global guard, bcrypt passwords, register requires 8+ char passwords. Boot fails without a >= 32 char `JWT_SECRET`.
 - **Rate limiting** — `@nestjs/throttler`: 100 req/min global, login 5/min, register 3/min, demo 2/hour per IP (`trust proxy` enabled for Railway).
+- **API tokens** — read-only and deny-by-default: a token works only on routes explicitly marked `@AllowApiToken()` (reads only, enforced by a test). Only the SHA-256 hash is stored. You can have up to 10 tokens and revoke any of them in Settings. Demo users cannot create tokens. The MCP endpoint is limited to 60 req/min.
 - **Headers** — `helmet` with a CSP allowing only self + Google Fonts.
 - **CORS** — closed in production unless `CORS_ORIGINS` is set; dev allows the Vite server.
 - **Input validation** — global `ValidationPipe` (whitelist + forbidNonWhitelisted) and symbol regex checks on price endpoints.
