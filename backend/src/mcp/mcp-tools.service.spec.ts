@@ -70,7 +70,11 @@ const makeLiability = (over: Partial<Liability> = {}): Liability =>
 
 describe('McpToolsService', () => {
   let assets: { findAll: jest.Mock };
-  let netWorth: { getSummary: jest.Mock; getHistory: jest.Mock };
+  let netWorth: {
+    getSummary: jest.Mock;
+    getHistory: jest.Mock;
+    getSavingsRate: jest.Mock;
+  };
   let transactions: { findAll: jest.Mock };
   let liabilities: { findAll: jest.Mock };
   let prices: { getFxRate: jest.Mock };
@@ -81,6 +85,7 @@ describe('McpToolsService', () => {
     netWorth = {
       getSummary: jest.fn(),
       getHistory: jest.fn().mockResolvedValue([]),
+      getSavingsRate: jest.fn().mockResolvedValue([]),
     };
     transactions = { findAll: jest.fn().mockResolvedValue([]) };
     liabilities = { findAll: jest.fn().mockResolvedValue([]) };
@@ -638,6 +643,26 @@ describe('McpToolsService', () => {
         side: 'withdraw',
       });
       expect(withdrawals.transactions.map((t) => t.id)).toEqual(['w1']);
+    });
+  });
+
+  describe('getSavingsRate', () => {
+    const rows = ['2026-01', '2026-02', '2026-03'].map((period) => ({
+      period,
+      netSavingsThb: 100,
+    }));
+
+    it('passes user and period through and returns every row', async () => {
+      netWorth.getSavingsRate.mockResolvedValue(rows);
+      const out = await service.getSavingsRate('u1', 'quarter');
+      expect(netWorth.getSavingsRate).toHaveBeenCalledWith('u1', 'quarter');
+      expect(out).toHaveLength(3);
+    });
+
+    it('keeps only the most recent N periods when last is given', async () => {
+      netWorth.getSavingsRate.mockResolvedValue(rows);
+      const out = await service.getSavingsRate('u1', 'month', 2);
+      expect(out.map((r) => r.period)).toEqual(['2026-02', '2026-03']);
     });
   });
 

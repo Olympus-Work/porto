@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AssetsService, EnrichedAsset } from '../assets/assets.service';
 import { NetWorthService } from '../net-worth/net-worth.service';
+import type { SavingsPeriod, SavingsRow } from '../net-worth/savings-rate';
 import { TransactionsService } from '../transactions/transactions.service';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { LiabilitiesService } from '../liabilities/liabilities.service';
@@ -370,6 +371,20 @@ export class McpToolsService {
     });
     result.sort((a, b) => b.amountThb - a.amountThb);
     return result;
+  }
+
+  /**
+   * Net new money per period and its % of total assets at the period start
+   * (see net-worth/savings-rate.ts). Oldest first; `last` keeps the most
+   * recent N periods.
+   */
+  async getSavingsRate(
+    userId: string,
+    period: SavingsPeriod,
+    last?: number,
+  ): Promise<SavingsRow[]> {
+    const rows = await this.netWorth.getSavingsRate(userId, period);
+    return last ? rows.slice(-last) : rows;
   }
 
   async getFxRate(): Promise<{ thbPerUsd: number }> {
