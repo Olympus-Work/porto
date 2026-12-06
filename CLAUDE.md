@@ -26,7 +26,7 @@ Single Railway service: NestJS serves the React SPA from `backend/public/` and e
 
 ## Backend Patterns
 
-**TypeORM** — `synchronize: true` in dev only; prod applies committed migrations on boot (`migrationsRun`). After changing an entity, generate a migration against a scratch DB (`npm run migration:generate -- src/migrations/Name` with `DB_DATABASE=<scratch>`; see "Workflow note" in `docs/security-remediation-plan.md`) and commit it — prod schema will not update otherwise. Entity list lives in `src/entities.ts` (shared by `app.module.ts` and the CLI `src/data-source.ts`). Numeric columns use `NUMERIC(20,8)` with a `from: parseFloat` transformer — never store JS floats directly.
+**TypeORM** — `synchronize: true` in dev only; prod applies committed migrations on boot (`migrationsRun`). After changing an entity, generate a migration against a scratch DB (with `DB_DATABASE=<scratch>`: `npm run migration:run`, then `npm run migration:generate -- src/migrations/Name`) and commit it — prod schema will not update otherwise. Entity list lives in `src/entities.ts` (shared by `app.module.ts` and the CLI `src/data-source.ts`). Numeric columns use `NUMERIC(20,8)` with a `from: parseFloat` transformer — never store JS floats directly.
 
 **JWT Auth** — `JwtAuthGuard` is global; routes opt out with `@Public()`. The `@CurrentUser()` decorator extracts `{ userId, email }` from the token. Boot throws unless `JWT_SECRET` is set and ≥32 chars (no fallback). Register requires `@MinLength(8)` passwords (login stays at 4 for legacy users).
 
@@ -64,7 +64,7 @@ Single Railway service: NestJS serves the React SPA from `backend/public/` and e
 
 ## Environment
 
-Local Postgres runs on **port 5435** (not 5432) — `docker-compose.yml` maps `5435:5432`. The backend `.env` already reflects this.
+Local Postgres runs on **port 5435** (not 5432). `docker-compose.yml` runs `postgres:16` (the same version as CI) mapped `5435:5432`, with the `porto-pgdata` volume and password `changeme` (set `POSTGRES_PASSWORD` in a root `.env` to override). This matches `backend/.env.example`.
 
 Toggles:
 - `ENABLE_DEMO`: Toggles the frontend "Try Demo" mode and seeder endpoints (default: `false`).

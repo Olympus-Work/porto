@@ -1,0 +1,23 @@
+# Local development database. Matches backend/.env.example (port 5435) and
+# CI (postgres:16). Override the password with POSTGRES_PASSWORD in a root .env.
+services:
+  postgres:
+    image: postgres:16
+    container_name: porto-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: porto
+    ports:
+      - "5435:5432"
+    volumes:
+      - porto-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d porto"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  porto-pgdata:

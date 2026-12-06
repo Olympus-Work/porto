@@ -38,7 +38,7 @@ npm run dev:fresh
 docker compose up -d
 ```
 
-PostgreSQL runs on **port 5435** (mapped from container 5432) to avoid conflicts with local Postgres installs.
+`docker-compose.yml` runs **PostgreSQL 16** (the same version CI uses) on **port 5435**, mapped from container port 5432 so it does not clash with a local Postgres install. Data is kept in the `porto-pgdata` volume. The default password is `changeme`, matching `backend/.env.example`. To change it, set `POSTGRES_PASSWORD` in a root `.env` file. To reset the database, run `docker compose down -v`.
 
 #### 2. Start Backend & Frontend Concurrently
 
@@ -72,7 +72,7 @@ Frontend runs at `http://localhost:5174`. In dev mode, API calls go directly to 
 DB_HOST=localhost
 DB_PORT=5435
 DB_USERNAME=postgres
-DB_PASSWORD=postgrespassword
+DB_PASSWORD=changeme
 DB_DATABASE=porto
 JWT_SECRET=your-secret-key-here-at-least-32-chars
 JWT_EXPIRES_IN=7d
@@ -102,7 +102,7 @@ CORS_ORIGINS=            # optional, comma-separated; empty = closed (SPA is ser
 
 When `DATABASE_URL` is set it takes precedence over individual `DB_*` vars. SSL is enabled automatically for non-localhost URLs.
 
-In production the schema is managed by TypeORM migrations applied automatically on boot (`synchronize` is dev-only). After changing an entity, generate and commit a migration — see `docs/security-remediation-plan.md` for the workflow.
+In production the schema is managed by TypeORM migrations applied automatically on boot (`synchronize` is dev-only). After changing an entity, generate and commit a migration. To create a migration, start a scratch database, run `DB_DATABASE=<scratch> npm run migration:run` in `backend/`, then `DB_DATABASE=<scratch> npm run migration:generate -- src/migrations/Name`, and commit the file.
 
 ## Project Structure
 
@@ -134,7 +134,7 @@ porto/
 │       ├── logger/         # Custom logging service
 │       ├── migrations/     # TypeORM migrations (applied on prod boot)
 │       └── seed/           # Demo data seeder + demo-user cleanup cron
-├── docker-compose.yml      # Local Postgres on port 5435
+├── docker-compose.yml      # Local Postgres 16 on port 5435
 └── package.json            # Root workspace scripts
 ```
 
@@ -226,7 +226,7 @@ Setup for Claude Code, Claude Desktop and curl, plus tool arguments, is in [`bac
 - **Headers** — `helmet` with a CSP allowing only self + Google Fonts.
 - **CORS** — closed in production unless `CORS_ORIGINS` is set; dev allows the Vite server.
 - **Input validation** — global `ValidationPipe` (whitelist + forbidNonWhitelisted) and symbol regex checks on price endpoints.
-- **Schema safety** — prod schema changes only through committed migrations; backups workflow documented in `docs/security-remediation-plan.md`.
+- **Schema safety** — production schema changes happen only through committed migrations.
 
 ## Data Backup
 

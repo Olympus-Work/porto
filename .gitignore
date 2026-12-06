@@ -42,7 +42,6 @@ Thumbs.db
 *.sln
 *.sw?
 
-docker-compose.yml
 pgdata
 design_handoff_portfolio_tracker/
 docs/
