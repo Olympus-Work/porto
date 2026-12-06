@@ -35,7 +35,7 @@ Porto runs as a unified service in production (e.g. Railway):
 ## Backend Patterns
 
 1. **TypeORM Configuration**:
-   - `synchronize: true` in development only. Production applies committed migrations on boot (`migrationsRun`); after changing an entity, generate a migration (`npm run migration:generate -- src/migrations/Name` against a scratch DB — see `docs/security-remediation-plan.md`) and commit it.
+   - `synchronize: true` in development only. Production applies committed migrations on boot (`migrationsRun`); after changing an entity, generate a migration (against a scratch DB: `npm run migration:run`, then `npm run migration:generate -- src/migrations/Name`) and commit it.
    - The shared entity list lives in `src/entities.ts`; the migration CLI uses `src/data-source.ts`.
    - For monetary and asset metrics, use `NUMERIC(20,8)` columns with a `from: parseFloat` transformer. Do not store JavaScript floats directly.
 2. **Authentication & Hardening**:
@@ -91,7 +91,7 @@ Porto runs as a unified service in production (e.g. Railway):
 DB_HOST=localhost
 DB_PORT=5435
 DB_USERNAME=postgres
-DB_PASSWORD=postgrespassword
+DB_PASSWORD=changeme
 DB_DATABASE=porto
 JWT_SECRET=your-secret-key-here-at-least-32-chars
 JWT_EXPIRES_IN=7d
