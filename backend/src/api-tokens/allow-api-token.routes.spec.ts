@@ -1,45 +1,79 @@
-import { RequestMethod } from '@nestjs/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { DynamicModule, RequestMethod, Type } from '@nestjs/common';
+import {
+  METHOD_METADATA,
+  MODULE_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
 import { ALLOW_API_TOKEN_KEY } from './allow-api-token.decorator';
-import { ApiTokensController } from './api-tokens.controller';
-import { AssetsController } from '../assets/assets.controller';
-import { AuthController } from '../auth/auth.controller';
-import { BackupController } from '../backup/backup.controller';
-import { LiabilitiesController } from '../liabilities/liabilities.controller';
-import { NetWorthController } from '../net-worth/net-worth.controller';
-import { PortfoliosController } from '../portfolios/portfolios.controller';
-import { PricesController } from '../prices/prices.controller';
-import { TransactionsController } from '../transactions/transactions.controller';
+import { AppModule } from '../app.module';
 
 /**
  * Read-only API tokens must never reach a handler that changes data.
  * Every route opted in with @AllowApiToken() has to be a GET, except the ones
  * listed in NON_GET_ALLOWLIST (e.g. the MCP endpoint, whose tools only read).
+ *
+ * Controllers are discovered from AppModule's import graph, so a new module is
+ * covered without touching this file.
  */
-const CONTROLLERS = [
-  ApiTokensController,
-  AssetsController,
-  AuthController,
-  BackupController,
-  LiabilitiesController,
-  NetWorthController,
-  PortfoliosController,
-  PricesController,
-  TransactionsController,
-];
 const NON_GET_ALLOWLIST: string[] = [];
+
+type ModuleRef = Type | DynamicModule | Promise<DynamicModule>;
+
+function isDynamicModule(m: unknown): m is DynamicModule {
+  return typeof m === 'object' && m !== null && 'module' in m;
+}
+
+function collectControllers(root: Type): Type[] {
+  const seen = new Set<unknown>();
+  const controllers = new Set<Type>();
+  const visit = (ref: unknown) => {
+    // forwardRef(() => X) is stored as { forwardRef: () => X }
+    if (typeof ref === 'object' && ref !== null && 'forwardRef' in ref) {
+      ref = (ref as { forwardRef: () => unknown }).forwardRef();
+    }
+    if (!ref || seen.has(ref) || ref instanceof Promise) return;
+    seen.add(ref);
+    const cls = (isDynamicModule(ref) ? ref.module : ref) as Type;
+    const dyn = isDynamicModule(ref) ? ref : undefined;
+    const ctrls = [
+      ...((Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, cls) as
+        Type[] | undefined) ?? []),
+      ...(dyn?.controllers ?? []),
+    ];
+    ctrls.forEach((c) => controllers.add(c));
+    const imports = [
+      ...((Reflect.getMetadata(MODULE_METADATA.IMPORTS, cls) as
+        ModuleRef[] | undefined) ?? []),
+      ...((dyn?.imports as ModuleRef[] | undefined) ?? []),
+    ];
+    if (cls !== ref) visit(cls);
+    imports.forEach(visit);
+  };
+  visit(root);
+  return [...controllers];
+}
+
+const CONTROLLERS = collectControllers(AppModule);
 
 function optedInRoutes() {
   const routes: { id: string; method: RequestMethod }[] = [];
   for (const ctrl of CONTROLLERS) {
+    // The guard honours class-level metadata too (getAllAndOverride).
+    const classOptIn = Reflect.getMetadata(ALLOW_API_TOKEN_KEY, ctrl) === true;
     const proto = ctrl.prototype as Record<string, unknown>;
     for (const key of Object.getOwnPropertyNames(proto)) {
       const handler = proto[key];
       if (key === 'constructor' || typeof handler !== 'function') continue;
-      if (Reflect.getMetadata(ALLOW_API_TOKEN_KEY, handler) !== true) continue;
+      const method = Reflect.getMetadata(METHOD_METADATA, handler) as
+        RequestMethod | undefined;
+      if (method === undefined) continue; // not a route handler
+      const optIn =
+        classOptIn ||
+        Reflect.getMetadata(ALLOW_API_TOKEN_KEY, handler) === true;
+      if (!optIn) continue;
       routes.push({
         id: `${ctrl.name}.${key} (${String(Reflect.getMetadata(PATH_METADATA, handler))})`,
-        method: Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod,
+        method,
       });
     }
   }
@@ -47,6 +81,23 @@ function optedInRoutes() {
 }
 
 describe('@AllowApiToken routes', () => {
+  it('discovers the app controllers from AppModule', () => {
+    const names = CONTROLLERS.map((c) => c.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'ApiTokensController',
+        'AssetsController',
+        'AuthController',
+        'BackupController',
+        'LiabilitiesController',
+        'NetWorthController',
+        'PortfoliosController',
+        'PricesController',
+        'TransactionsController',
+      ]),
+    );
+  });
+
   it('opts in only GET handlers (outside the allowlist)', () => {
     const routes = optedInRoutes();
     expect(routes.length).toBeGreaterThan(0);
