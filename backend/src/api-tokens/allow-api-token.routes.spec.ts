@@ -1,4 +1,11 @@
-import { DynamicModule, RequestMethod, Type } from '@nestjs/common';
+import {
+  Controller,
+  DynamicModule,
+  Module,
+  RequestMethod,
+  Type,
+  forwardRef,
+} from '@nestjs/common';
 import {
   METHOD_METADATA,
   MODULE_METADATA,
@@ -23,15 +30,19 @@ function isDynamicModule(m: unknown): m is DynamicModule {
   return typeof m === 'object' && m !== null && 'module' in m;
 }
 
-function collectControllers(root: Type): Type[] {
+async function collectControllers(root: Type): Promise<Type[]> {
   const seen = new Set<unknown>();
   const controllers = new Set<Type>();
-  const visit = (ref: unknown) => {
+  const visit = async (ref: unknown): Promise<void> => {
+    // Async-registered modules are imported as Promise<DynamicModule>.
+    if (ref instanceof Promise) {
+      ref = await ref;
+    }
     // forwardRef(() => X) is stored as { forwardRef: () => X }
     if (typeof ref === 'object' && ref !== null && 'forwardRef' in ref) {
       ref = (ref as { forwardRef: () => unknown }).forwardRef();
     }
-    if (!ref || seen.has(ref) || ref instanceof Promise) return;
+    if (!ref || seen.has(ref)) return;
     seen.add(ref);
     const cls = (isDynamicModule(ref) ? ref.module : ref) as Type;
     const dyn = isDynamicModule(ref) ? ref : undefined;
@@ -46,14 +57,17 @@ function collectControllers(root: Type): Type[] {
         ModuleRef[] | undefined) ?? []),
       ...((dyn?.imports as ModuleRef[] | undefined) ?? []),
     ];
-    if (cls !== ref) visit(cls);
-    imports.forEach(visit);
+    if (cls !== ref) await visit(cls);
+    for (const imp of imports) await visit(imp);
   };
-  visit(root);
+  await visit(root);
   return [...controllers];
 }
 
-const CONTROLLERS = collectControllers(AppModule);
+let CONTROLLERS: Type[] = [];
+beforeAll(async () => {
+  CONTROLLERS = await collectControllers(AppModule);
+});
 
 function optedInRoutes() {
   const routes: { id: string; method: RequestMethod }[] = [];
@@ -79,6 +93,34 @@ function optedInRoutes() {
   }
   return routes;
 }
+
+describe('collectControllers', () => {
+  it('follows Promise<DynamicModule> and forwardRef imports', async () => {
+    @Controller('async-only')
+    class AsyncOnlyController {}
+    @Controller('fwd-only')
+    class FwdOnlyController {}
+    @Module({})
+    class AsyncChildModule {}
+    @Module({ controllers: [FwdOnlyController] })
+    class FwdChildModule {}
+    @Module({
+      imports: [
+        Promise.resolve({
+          module: AsyncChildModule,
+          controllers: [AsyncOnlyController],
+        }),
+        forwardRef(() => FwdChildModule),
+      ],
+    })
+    class RootModule {}
+
+    const found = await collectControllers(RootModule);
+    expect(found).toEqual(
+      expect.arrayContaining([AsyncOnlyController, FwdOnlyController]),
+    );
+  });
+});
 
 describe('@AllowApiToken routes', () => {
   it('discovers the app controllers from AppModule', () => {
