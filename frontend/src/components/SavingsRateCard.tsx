@@ -32,7 +32,7 @@ function formatMoney(value: number, isThb: boolean): string {
 
 export const SavingsRateCard: React.FC<{ isThb: boolean; t: (key: string) => string }> = ({ isThb, t }) => {
   const [period, setPeriod] = React.useState<SavingsPeriod>('month');
-  const { data, isLoading } = useSavingsRate(period);
+  const { data, isLoading, isError } = useSavingsRate(period);
   const rows = React.useMemo(() => (data ?? []).slice(-PERIOD_LIMITS[period]), [data, period]);
 
   // Average % is over completed periods only (partial rows would skew it low).
@@ -96,7 +96,9 @@ export const SavingsRateCard: React.FC<{ isThb: boolean; t: (key: string) => str
         ))}
       </div>
 
-      {isLoading ? null : rows.length === 0 ? (
+      {isLoading ? null : isError ? (
+        <p className="text-[13px] text-negative-text py-8 text-center">{t('overview.savingsError')}</p>
+      ) : rows.length === 0 ? (
         <p className="text-[13px] text-muted py-8 text-center">{t('overview.savingsEmpty')}</p>
       ) : (
         <>
