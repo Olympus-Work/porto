@@ -36,6 +36,8 @@ Single Railway service: NestJS serves the React SPA from `backend/public/` and e
 
 **Rate limiting & headers** — `@nestjs/throttler` global 100/min with overrides: login 5/min, register 3/min, demo 2/hour (`trust proxy` set in `main.ts` for Railway). `helmet` adds a CSP allowing only self + Google Fonts; styles keep `'unsafe-inline'` for the SPA's inline style props.
 
+**Savings rate** (`src/net-worth/savings-rate.ts`, pure, no DB) — `GET /api/net-worth/savings?period=month|quarter|year` returns net new money per period. Savings = buys + deposits − sells − withdrawals, fees included, with short assets excluded. USD amounts use the fx of the latest snapshot on or before the trade date, falling back to the current fx. % = savings ÷ `totalAssetsThb` of the latest snapshot strictly before the period start, or null. Dates are bucketed by string slicing, never `new Date()`. Shown in the Overview `SavingsRateCard`.
+
 **Position Service** (`src/position/position.service.ts`) — pure math, no DB. Takes `Transaction[]` sorted oldest→newest, returns `{ quantity, avgCost, totalCost, realizedPnl }`. Used by net-worth and assets services. Do not add DB calls here.
 
 **Prices Service** (`src/prices/prices.service.ts`) — in-process `Map<string, { data, expiresAt }>` cache (60s crypto, 90s stocks). Yahoo Finance requires crumb auth: try direct → if 401, fetch crumb from `query2.finance.yahoo.com/v1/test/getcrumb` → retry. Thai stocks append `.BK` to symbol. Crypto prices come from Binance (batch first, falling back to per-symbol requests then Yahoo for unsupported symbols); THB/USD FX is derived from Yahoo `THB=X` (60s cache). Symbols are regex-validated in `prices.controller.ts` and `encodeURIComponent`-ed into upstream URLs.

@@ -2,6 +2,7 @@ import { HelpCircle } from 'lucide-react';
 import React from 'react';
 import { apiClient } from '../api/apiClient';
 import { SankeyCard } from '../components/SankeyCard';
+import { SavingsRateCard } from '../components/SavingsRateCard';
 import { useAssets, useAuthConfig, useLiabilities, useNetWorth, usePortfolios, useTransactions, type Asset, type NetWorthHistoryItem } from '../hooks/useApi';
 import { localYmd } from '../utils/date';
 import { useTranslation } from '../hooks/useTranslation';
@@ -844,6 +845,9 @@ export const Overview: React.FC = () => {
           t={t}
         />
       )}
+
+      {/* Savings rate per month / quarter / year */}
+      {hasAssets && <SavingsRateCard isThb={isThb} t={t} />}
 
       {/* 4. Empty State */}
       {!hasAssets && (

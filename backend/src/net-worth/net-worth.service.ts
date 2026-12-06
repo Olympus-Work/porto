@@ -8,6 +8,7 @@ import { NetWorthHistory } from './entities/net-worth-history.entity';
 import { PositionService } from '../position/position.service';
 import { PricesService } from '../prices/prices.service';
 import { errorMessage } from '../common/error-message';
+import { computeSavingsRate, SavingsPeriod, SavingsRow } from './savings-rate';
 
 /** All amounts in THB (base currency); `fx` is THB per USD. */
 export interface NetWorthSummary {
@@ -180,6 +181,41 @@ export class NetWorthService {
     }
 
     return query.getMany();
+  }
+
+  /** Net new money per period and its % of total assets at period start. */
+  async getSavingsRate(
+    userId: string,
+    period: SavingsPeriod,
+  ): Promise<SavingsRow[]> {
+    const [txs, snapshots, fx] = await Promise.all([
+      this.transactionRepo
+        .createQueryBuilder('tx')
+        .innerJoinAndSelect('tx.asset', 'asset')
+        .innerJoin('asset.portfolio', 'portfolio')
+        .where('portfolio.userId = :userId', { userId })
+        .getMany(),
+      this.netWorthHistoryRepo.find({
+        where: { userId },
+        order: { date: 'ASC' },
+      }),
+      this.pricesService.getFxRate(),
+    ]);
+    return computeSavingsRate(
+      txs.map((t) => ({
+        date: t.date,
+        side: t.side,
+        quantity: t.quantity,
+        price: t.price,
+        fee: t.fee,
+        currency: t.asset.currency,
+        direction: t.asset.direction,
+      })),
+      snapshots,
+      period,
+      fx,
+      bangkokDateKey(),
+    );
   }
 
   async recordSnapshot(userId: string): Promise<NetWorthHistory> {
