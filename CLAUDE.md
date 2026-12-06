@@ -32,6 +32,8 @@ Single Railway service: NestJS serves the React SPA from `backend/public/` and e
 
 **API tokens** (`src/api-tokens/`) — read-only credentials for scripts/AI agents (MCP), managed in Settings via `GET/POST/DELETE /api/api-tokens` (session JWT only). Format `porto_<43 base64url chars>`; only the SHA-256 is stored, plaintext shown once. `JwtAuthGuard` routes any `Bearer porto_…` to `ApiTokensService.authenticate()` and **denies by default**: a route accepts API tokens only when marked `@AllowApiToken()`. Only mark handlers that never change data.
 
+**MCP** (`src/mcp/`) — remote MCP endpoint `POST /api/mcp` (Streamable HTTP, stateless, JSON responses; GET/DELETE → 405) for AI agents. A fresh `McpServer` is built per request and bound to the caller's userId (`mcp.server.ts`); tools are read-only and shape data in `McpToolsService` (calls other services, never repositories directly). Auth via read-only API token; rate limit 60/min. Client setup: `backend/src/mcp/README.md`. New tools must stay read-only.
+
 **Rate limiting & headers** — `@nestjs/throttler` global 100/min with overrides: login 5/min, register 3/min, demo 2/hour (`trust proxy` set in `main.ts` for Railway). `helmet` adds a CSP allowing only self + Google Fonts; styles keep `'unsafe-inline'` for the SPA's inline style props.
 
 **Position Service** (`src/position/position.service.ts`) — pure math, no DB. Takes `Transaction[]` sorted oldest→newest, returns `{ quantity, avgCost, totalCost, realizedPnl }`. Used by net-worth and assets services. Do not add DB calls here.
