@@ -26,6 +26,7 @@ import { TransactionsModule } from './transactions/transactions.module';
 import { LiabilitiesModule } from './liabilities/liabilities.module';
 import { NetWorthModule } from './net-worth/net-worth.module';
 import { BackupModule } from './backup/backup.module';
+import { McpModule } from './mcp/mcp.module';
 
 @Module({
   imports: [
@@ -101,6 +102,7 @@ import { BackupModule } from './backup/backup.module';
     LiabilitiesModule,
     NetWorthModule,
     BackupModule,
+    McpModule,
   ],
   controllers: [AppController],
   providers: [

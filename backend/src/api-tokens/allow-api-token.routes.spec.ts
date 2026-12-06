@@ -22,7 +22,8 @@ import { AppModule } from '../app.module';
  * Controllers are discovered from AppModule's import graph, so a new module is
  * covered without touching this file.
  */
-const NON_GET_ALLOWLIST: string[] = [];
+// McpController: POST runs read-only tools; GET/DELETE only answer 405.
+const NON_GET_ALLOWLIST: string[] = ['McpController.'];
 
 type ModuleRef = Type | DynamicModule | Promise<DynamicModule>;
 
