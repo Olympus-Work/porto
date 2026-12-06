@@ -2,7 +2,7 @@
 
 A full-stack web application for tracking personal net worth across crypto, Thai/US stocks, mutual funds, deposits, and liabilities. Default base currency is USD, with concurrent dual-currency display support for both USD and THB. Each asset is denominated in its own native currency (THB or USD), set at creation. Live prices via Binance + Yahoo Finance. AI agents (Hermes Agent, Claude, etc.) can read your data through a read-only **MCP** endpoint. Deployable as a single service on Railway.
 
-**Current version:** `1.0.13`
+**Current version:** `1.0.14`
 
 ## Stack
 
@@ -156,6 +156,7 @@ GET/POST/PATCH/DELETE  /api/liabilities/:id?
 
 GET   /api/net-worth/summary               †
 GET   /api/net-worth/history?days=365      †
+GET   /api/net-worth/savings?period=month  †  # month | quarter | year
 POST  /api/net-worth/snapshot
 
 POST  /api/backup/export

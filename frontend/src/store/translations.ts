@@ -145,7 +145,17 @@ export const translations: TranslationTree = {
     tableTotalReturn: { th: 'กำไรรวม', en: 'Total Return' },
     table30d: { th: '30 วัน', en: '30d' },
     tableWeight: { th: 'น้ำหนัก', en: 'Weight' },
-    totalLabel: { th: 'รวม', en: 'Total' }
+    totalLabel: { th: 'รวม', en: 'Total' },
+    savingsTitle: { th: 'อัตราการออม', en: 'Savings Rate' },
+    savingsMonth: { th: 'เดือน', en: 'Month' },
+    savingsQuarter: { th: 'ไตรมาส', en: 'Quarter' },
+    savingsYear: { th: 'ปี', en: 'Year' },
+    savingsNet: { th: 'เงินออมสุทธิ', en: 'Net saved' },
+    savingsPct: { th: '% ของพอร์ตต้นงวด', en: '% of portfolio at start' },
+    savingsAvg: { th: 'เฉลี่ย', en: 'Average' },
+    savingsPartial: { th: 'งวดปัจจุบัน (ยังไม่จบ)', en: 'Current period (in progress)' },
+    savingsEmpty: { th: 'ยังไม่มีรายการซื้อ/ฝาก', en: 'No buy or deposit transactions yet' },
+    savingsNote: { th: 'เงินออม = ซื้อ + ฝาก − ขาย − ถอน (รวมค่าธรรมเนียม) ไม่รวมกำไรจากราคา และไม่รวมสถานะ short · % เทียบกับมูลค่าสินทรัพย์รวมจาก snapshot ล่าสุดก่อนเริ่มงวด', en: 'Savings = buys + deposits − sells − withdrawals (incl. fees), excluding price gains and short positions · % is vs total assets in the last snapshot before the period starts' },
   },
   portfolios: {
     title: { th: 'การจัดการพอร์ตการลงทุน', en: 'Portfolio Management' },

@@ -133,6 +133,7 @@ export function useAssets() {
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       queryClient.invalidateQueries({ queryKey: ['net-worth-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['net-worth-savings'] });
     },
   });
 
@@ -156,6 +157,7 @@ export function useAssets() {
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       queryClient.invalidateQueries({ queryKey: ['net-worth-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['net-worth-savings'] });
     },
   });
 
@@ -232,6 +234,7 @@ export function useTransactions() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['net-worth-savings'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       queryClient.invalidateQueries({ queryKey: ['net-worth-summary'] });
     },
@@ -252,6 +255,7 @@ export function useTransactions() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['net-worth-savings'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       queryClient.invalidateQueries({ queryKey: ['net-worth-summary'] });
     },
@@ -264,6 +268,7 @@ export function useTransactions() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['net-worth-savings'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       queryClient.invalidateQueries({ queryKey: ['net-worth-summary'] });
     },
@@ -417,6 +422,8 @@ export function useNetWorth(days?: number) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['net-worth-history'] });
+      // The savings % uses snapshots as its denominator.
+      queryClient.invalidateQueries({ queryKey: ['net-worth-savings'] });
     },
   });
 
@@ -425,6 +432,33 @@ export function useNetWorth(days?: number) {
     history: historyQuery,
     takeSnapshot: snapshotMutation,
   };
+}
+
+// --- Savings Rate Hook ---
+export type SavingsPeriod = 'month' | 'quarter' | 'year';
+
+export interface SavingsRateRow {
+  period: string;
+  start: string;
+  end: string;
+  inflowThb: number;
+  outflowThb: number;
+  netSavingsThb: number;
+  netSavingsUsd: number;
+  startValueThb: number | null;
+  startValueDate: string | null;
+  pctOfStart: number | null;
+  isPartial: boolean;
+}
+
+export function useSavingsRate(period: SavingsPeriod) {
+  return useQuery<SavingsRateRow[]>({
+    queryKey: ['net-worth-savings', period],
+    queryFn: async () => {
+      const res = await apiClient.get('/net-worth/savings', { params: { period } });
+      return res.data;
+    },
+  });
 }
 
 // --- Historical Prices Hook for Chart Modal ---
