@@ -73,6 +73,12 @@ interface LiabilityPayload {
   name: string;
   amountThb: number;
 }
+interface SavingsPayload {
+  period: string;
+  netSavingsThb: number;
+  pctOfStart: number | null;
+  isPartial: boolean;
+}
 interface PortfolioPayload {
   name: string;
   holdings: number;
@@ -231,7 +237,7 @@ describe('MCP endpoint (e2e)', () => {
     expect(body.result?.capabilities.tools).toBeDefined();
   });
 
-  it('lists exactly the seven read-only tools', async () => {
+  it('lists exactly the eight read-only tools', async () => {
     const res = await rpc(`Bearer ${apiToken}`, 'tools/list').expect(200);
     const body = res.body as RpcEnvelope<ToolsListResult>;
     const tools = body.result?.tools ?? [];
@@ -239,6 +245,7 @@ describe('MCP endpoint (e2e)', () => {
       'get_fx_rate',
       'get_net_worth_history',
       'get_net_worth_summary',
+      'get_savings_rate',
       'list_holdings',
       'list_liabilities',
       'list_portfolios',
@@ -276,6 +283,25 @@ describe('MCP endpoint (e2e)', () => {
     expect(out.transactions[0].side).toBe('deposit');
     expect(out.transactions[0].total).toBe(1000);
     expect(out.transactions[0].date).toBe('2026-01-02');
+  });
+
+  it('returns monthly savings from get_savings_rate', async () => {
+    const res = await callTool(`Bearer ${apiToken}`, 'get_savings_rate', {
+      period: 'month',
+    }).expect(200);
+    const rows = toolPayload<SavingsPayload[]>(res);
+    expect(rows[0]).toMatchObject({
+      period: '2026-01',
+      netSavingsThb: 1000,
+      pctOfStart: null,
+    });
+    expect(rows[rows.length - 1].isPartial).toBe(true);
+
+    const lastOnly = await callTool(`Bearer ${apiToken}`, 'get_savings_rate', {
+      period: 'year',
+      last: 1,
+    }).expect(200);
+    expect(toolPayload<SavingsPayload[]>(lastOnly)).toHaveLength(1);
   });
 
   it('returns erin liabilities from list_liabilities', async () => {

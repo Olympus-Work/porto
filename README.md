@@ -211,7 +211,7 @@ Porto exposes a remote, **read-only** [MCP](https://modelcontextprotocol.io) ser
          Authorization: "Bearer ${PORTO_API_TOKEN}"
    ```
 
-Tools: `get_net_worth_summary`, `get_net_worth_history`, `list_holdings`, `list_portfolios`, `list_transactions`, `list_liabilities`, `get_fx_rate`. None of them can change data.
+Tools: `get_net_worth_summary`, `get_net_worth_history`, `list_holdings`, `list_portfolios`, `list_transactions`, `list_liabilities`, `get_savings_rate`, `get_fx_rate`. None of them can change data.
 
 Setup for Claude Code, Claude Desktop and curl, plus tool arguments, is in [`backend/src/mcp/README.md`](backend/src/mcp/README.md).
 

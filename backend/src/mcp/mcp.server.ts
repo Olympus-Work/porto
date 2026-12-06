@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { McpToolsService } from './mcp-tools.service';
 
 const ASSET_TYPES = ['crypto', 'th', 'us', 'fund', 'deposit'] as const;
+const SAVINGS_PERIODS = ['month', 'quarter', 'year'] as const;
 const SIDES = ['buy', 'sell', 'deposit', 'withdraw'] as const;
 const YMD = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 
@@ -37,7 +38,8 @@ export function buildMcpServer(
         'Totals are in THB with a USD equivalent (fxThbPerUsd = THB per 1 USD). ' +
         "Per-asset prices and costs are in the asset's own currency (THB or USD). " +
         'Short positions count negatively toward assets. Start with get_net_worth_summary, ' +
-        'then list_holdings for allocation and P&L.',
+        'then list_holdings for allocation and P&L. Use get_savings_rate for how much new money ' +
+        'is saved per month/quarter/year and its % of the portfolio.',
     },
   );
 
@@ -150,6 +152,31 @@ export function buildMcpServer(
       annotations: READ_ONLY,
     },
     async () => json(await tools.listLiabilities(userId)),
+  );
+
+  server.registerTool(
+    'get_savings_rate',
+    {
+      title: 'Savings rate',
+      description:
+        'Net new money saved per month, quarter or year (buys + deposits - sells - withdrawals, fees included; price gains and short positions excluded), in THB and USD, and as a % of total assets in the last snapshot before each period started (pctOfStart, null when no earlier snapshot). Oldest first; the current period has isPartial true.',
+      inputSchema: {
+        period: z
+          .enum(SAVINGS_PERIODS)
+          .optional()
+          .describe('Bucket size, default month'),
+        last: z
+          .number()
+          .int()
+          .min(1)
+          .max(240)
+          .optional()
+          .describe('Only the most recent N periods'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ period, last }) =>
+      json(await tools.getSavingsRate(userId, period ?? 'month', last)),
   );
 
   server.registerTool(

@@ -88,6 +88,7 @@ curl -sS -X POST "https://<your-porto-host>/api/mcp" \
 | `list_portfolios` | — | Array of `{id, name, holdings, marketValueThb}` |
 | `list_transactions` | `symbol`, `portfolio`, `side` (`buy`/`sell`/`deposit`/`withdraw`), `from` / `to` (`YYYY-MM-DD`, inclusive), `limit` (int 1–500, default 100) — all optional | `{total, returned, transactions[]}` — newest first, each row with date, side, symbol, portfolio, currency, quantity, price, fee, total |
 | `list_liabilities` | — | Array of `{id, name, currency, amount, amountThb}` |
+| `get_savings_rate` | `period` (`month`/`quarter`/`year`, default `month`), `last` (int 1–240, optional: most recent N periods) | Array, oldest first: `{period, start, end, inflowThb, outflowThb, netSavingsThb, netSavingsUsd, startValueThb, startValueDate, pctOfStart, isPartial}`. Savings = buys + deposits − sells − withdrawals (fees included, shorts excluded); `pctOfStart` = savings ÷ total assets in the last snapshot before the period (null if none) |
 | `get_fx_rate` | — | `{thbPerUsd}` |
 
 ## Notes
