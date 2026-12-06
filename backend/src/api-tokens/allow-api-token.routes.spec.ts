@@ -22,8 +22,14 @@ import { AppModule } from '../app.module';
  * Controllers are discovered from AppModule's import graph, so a new module is
  * covered without touching this file.
  */
-// McpController: POST runs read-only tools; GET/DELETE only answer 405.
-const NON_GET_ALLOWLIST: string[] = ['McpController.'];
+// Exact non-GET handlers (Class.method) allowed to accept API tokens. Listed
+// one by one so a new write handler on the same controller still fails.
+// McpController.handle (POST) runs read-only tools; deleteNotAllowed only
+// answers 405.
+const NON_GET_ALLOWLIST: string[] = [
+  'McpController.handle',
+  'McpController.deleteNotAllowed',
+];
 
 type ModuleRef = Type | DynamicModule | Promise<DynamicModule>;
 
@@ -71,7 +77,7 @@ beforeAll(async () => {
 });
 
 function optedInRoutes() {
-  const routes: { id: string; method: RequestMethod }[] = [];
+  const routes: { id: string; handler: string; method: RequestMethod }[] = [];
   for (const ctrl of CONTROLLERS) {
     // The guard honours class-level metadata too (getAllAndOverride).
     const classOptIn = Reflect.getMetadata(ALLOW_API_TOKEN_KEY, ctrl) === true;
@@ -87,6 +93,7 @@ function optedInRoutes() {
         Reflect.getMetadata(ALLOW_API_TOKEN_KEY, handler) === true;
       if (!optIn) continue;
       routes.push({
+        handler: `${ctrl.name}.${key}`,
         id: `${ctrl.name}.${key} (${String(Reflect.getMetadata(PATH_METADATA, handler))})`,
         method,
       });
@@ -146,9 +153,16 @@ describe('@AllowApiToken routes', () => {
     expect(routes.length).toBeGreaterThan(0);
     const writes = routes
       .filter((r) => r.method !== RequestMethod.GET)
-      .filter((r) => !NON_GET_ALLOWLIST.some((a) => r.id.startsWith(a)))
+      .filter((r) => !NON_GET_ALLOWLIST.includes(r.handler))
       .map((r) => r.id);
     expect(writes).toEqual([]);
+  });
+
+  it('has no stale NON_GET_ALLOWLIST entries', () => {
+    const nonGet = optedInRoutes()
+      .filter((r) => r.method !== RequestMethod.GET)
+      .map((r) => r.handler);
+    expect(NON_GET_ALLOWLIST.filter((a) => !nonGet.includes(a))).toEqual([]);
   });
 
   it('never opts in token management', () => {
