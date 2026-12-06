@@ -6,6 +6,7 @@ import { Download, Upload, X } from 'lucide-react';
 import { apiClient } from '../api/apiClient';
 import { apiErrorMessage } from '../api/apiError';
 import { localYmd } from '../utils/date';
+import { useApiTokens } from '../hooks/useApi';
 
 export const Settings: React.FC = () => {
   const { theme, setTheme } = useStore();
@@ -16,7 +17,52 @@ export const Settings: React.FC = () => {
   const [file, setFile] = React.useState<File | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState('');
-  
+
+  const { tokens, isLoading, createToken, revokeToken, isCreating } = useApiTokens();
+  const [tokenName, setTokenName] = React.useState('');
+  const [shownToken, setShownToken] = React.useState('');
+  const [copied, setCopied] = React.useState(false);
+  const [tokenError, setTokenError] = React.useState('');
+  const copyTimerRef = React.useRef<number | undefined>(undefined);
+
+  React.useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
+
+  const handleCreateToken = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = tokenName.trim();
+    if (!name) return;
+    setTokenError('');
+    try {
+      const res = await createToken({ name });
+      setShownToken(res.token);
+      setTokenName('');
+    } catch (err) {
+      setTokenError(apiErrorMessage(err, 'Failed to create token'));
+    }
+  };
+
+  const handleRevokeToken = async (id: string) => {
+    if (!window.confirm(t('settings.apiTokenRevokeConfirm'))) return;
+    setTokenError('');
+    try {
+      await revokeToken(id);
+    } catch (err) {
+      setTokenError(apiErrorMessage(err, 'Failed to revoke token'));
+    }
+  };
+
+  const handleCopyToken = async () => {
+    if (!shownToken) return;
+    try {
+      await navigator.clipboard.writeText(shownToken);
+    } catch {
+      return; // clipboard unavailable: the token stays visible to copy by hand
+    }
+    setCopied(true);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const resetModal = () => {
@@ -172,6 +218,87 @@ export const Settings: React.FC = () => {
             {t('settings.importBtn')}
           </button>
         </div>
+      </div>
+
+      <div className="bg-white rounded-[22px] py-[22px] px-[24px] mt-[16px]">
+        <div className="text-[14px] font-bold text-dark mb-[4px]">{t('settings.apiTokensLabel')}</div>
+        <div className="text-[12.5px] text-faint mb-[16px]">{t('settings.apiTokensDesc')}</div>
+
+        <form onSubmit={handleCreateToken} className="flex gap-[10px] flex-wrap mb-[16px]">
+          <input
+            type="text"
+            value={tokenName}
+            onChange={(e) => setTokenName(e.target.value)}
+            placeholder={t('settings.apiTokenNamePlaceholder')}
+            maxLength={64}
+            className="flex-1 min-w-[220px] bg-surface border-2 border-transparent focus:border-dark px-[14px] py-[10px] rounded-[12px] text-[14px] text-dark outline-hidden transition-all"
+            disabled={isCreating}
+          />
+          <button
+            type="submit"
+            disabled={!tokenName.trim() || isCreating}
+            className="px-[20px] py-[12px] bg-dark text-white rounded-[14px] text-[13.5px] font-bold transition-transform hover:-translate-y-0.5 shadow-xs disabled:opacity-50 disabled:hover:translate-y-0 disabled:cursor-not-allowed"
+          >
+            {t('settings.apiTokenCreate')}
+          </button>
+        </form>
+
+        {shownToken && (
+          <div className="mb-[16px] p-[14px] bg-red-50 text-red-600 rounded-[12px] font-medium border border-red-100 flex flex-col gap-[10px]">
+            <div className="text-[12px]">{t('settings.apiTokenCreatedWarn')}</div>
+            <code className="break-all font-mono text-[12.5px] text-dark bg-white rounded-[8px] p-[10px] border border-red-100">{shownToken}</code>
+            <div className="flex gap-[10px] items-center">
+              <button
+                type="button"
+                onClick={handleCopyToken}
+                className="px-[16px] py-[8px] bg-dark text-white rounded-[12px] text-[12.5px] font-bold transition-transform hover:-translate-y-0.5"
+              >
+                {copied ? t('settings.apiTokenCopied') : t('settings.apiTokenCopy')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShownToken(''); setCopied(false); }}
+                className="px-[16px] py-[8px] border-2 border-inputBorder text-dark rounded-[12px] text-[12.5px] font-bold transition-transform hover:-translate-y-0.5 hover:bg-surface"
+              >
+                {t('settings.apiTokenDone')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tokenError && <div className="text-red-500 text-[13px] font-medium px-[4px] mb-[12px]">{tokenError}</div>}
+
+        {isLoading ? (
+          <div className="text-[12.5px] text-faint">{t('common.loading')}</div>
+        ) : tokens.length === 0 ? (
+          <div className="text-[12.5px] text-faint">{t('settings.apiTokenEmpty')}</div>
+        ) : (
+          <div className="flex flex-col">
+            {tokens.map((tok) => (
+              <div
+                key={tok.id}
+                className="flex items-center gap-[14px] flex-wrap py-[10px] border-b border-inputBorder last:border-b-0"
+              >
+                <div className="text-[13.5px] font-bold text-dark">{tok.name}</div>
+                <div className="font-mono text-[12.5px] text-muted">{tok.prefix}…</div>
+                <div className="text-[12px] text-faint">
+                  {t('settings.apiTokenCreated')} {new Date(tok.createdAt).toLocaleDateString()}
+                </div>
+                <div className="text-[12px] text-faint">
+                  {t('settings.apiTokenLastUsed')}{' '}
+                  {tok.lastUsedAt ? new Date(tok.lastUsedAt).toLocaleDateString() : t('settings.apiTokenNeverUsed')}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRevokeToken(tok.id)}
+                  className="ml-auto text-[12.5px] font-semibold text-negative-text hover:underline cursor-pointer"
+                >
+                  {t('settings.apiTokenRevoke')}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Export / Import Modal */}

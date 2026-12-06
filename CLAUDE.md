@@ -30,6 +30,8 @@ Single Railway service: NestJS serves the React SPA from `backend/public/` and e
 
 **JWT Auth** — `JwtAuthGuard` is global; routes opt out with `@Public()`. The `@CurrentUser()` decorator extracts `{ userId, email }` from the token. Boot throws unless `JWT_SECRET` is set and ≥32 chars (no fallback). Register requires `@MinLength(8)` passwords (login stays at 4 for legacy users).
 
+**API tokens** (`src/api-tokens/`) — read-only credentials for scripts/AI agents (MCP), managed in Settings via `GET/POST/DELETE /api/api-tokens` (session JWT only). Format `porto_<43 base64url chars>`; only the SHA-256 is stored, plaintext shown once. `JwtAuthGuard` routes any `Bearer porto_…` to `ApiTokensService.authenticate()` and **denies by default**: a route accepts API tokens only when marked `@AllowApiToken()`. Only mark handlers that never change data.
+
 **Rate limiting & headers** — `@nestjs/throttler` global 100/min with overrides: login 5/min, register 3/min, demo 2/hour (`trust proxy` set in `main.ts` for Railway). `helmet` adds a CSP allowing only self + Google Fonts; styles keep `'unsafe-inline'` for the SPA's inline style props.
 
 **Position Service** (`src/position/position.service.ts`) — pure math, no DB. Takes `Transaction[]` sorted oldest→newest, returns `{ quantity, avgCost, totalCost, realizedPnl }`. Used by net-worth and assets services. Do not add DB calls here.

@@ -465,3 +465,52 @@ export function useAuthConfig() {
     },
   });
 }
+
+// --- API Tokens Hooks ---
+export interface ApiTokenInfo {
+  id: string;
+  name: string;
+  prefix: string;
+  scope: string;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export function useApiTokens() {
+  const queryClient = useQueryClient();
+
+  const query = useQuery<ApiTokenInfo[]>({
+    queryKey: ['api-tokens'],
+    queryFn: async () => {
+      const res = await apiClient.get('/api-tokens');
+      return res.data;
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: { name: string }) => {
+      const res = await apiClient.post('/api-tokens', data);
+      return res.data as ApiTokenInfo & { token: string };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['api-tokens'] });
+    },
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`/api-tokens/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['api-tokens'] });
+    },
+  });
+
+  return {
+    tokens: query.data ?? [],
+    isLoading: query.isLoading,
+    createToken: createMutation.mutateAsync,
+    revokeToken: revokeMutation.mutateAsync,
+    isCreating: createMutation.isPending,
+  };
+}

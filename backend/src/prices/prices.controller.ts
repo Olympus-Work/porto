@@ -7,6 +7,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { PricesService } from './prices.service';
+import { AllowApiToken } from '../api-tokens/allow-api-token.decorator';
 
 // Ticker symbols only — blocks query-param injection into upstream price APIs
 const SYMBOL_RE = /^[A-Za-z0-9.\-^=]{1,15}$/;
@@ -21,6 +22,7 @@ function assertValidSymbol(value: string, label: string): void {
 export class PricesController {
   constructor(private pricesService: PricesService) {}
 
+  @AllowApiToken()
   @Get('crypto')
   async getCrypto(
     @Query('ids') ids: string,
@@ -39,6 +41,7 @@ export class PricesController {
     return this.pricesService.getCryptoPrices(idsList, currenciesList);
   }
 
+  @AllowApiToken()
   @Get('crypto/:coinId/history')
   async getCryptoHistory(
     @Param('coinId') coinId: string,
@@ -52,12 +55,14 @@ export class PricesController {
     return this.pricesService.getCryptoHistory(coinId, daysNum);
   }
 
+  @AllowApiToken()
   @Get('stock/:symbol')
   async getStock(@Param('symbol') symbol: string) {
     assertValidSymbol(symbol, 'symbol');
     return this.pricesService.getStockPrice(symbol);
   }
 
+  @AllowApiToken()
   @Get('stock/:symbol/history')
   async getStockHistory(
     @Param('symbol') symbol: string,
@@ -69,6 +74,7 @@ export class PricesController {
     return this.pricesService.getStockHistory(symbol, r);
   }
 
+  @AllowApiToken()
   @Get('fx')
   async getFx() {
     const rate = await this.pricesService.getFxRate();

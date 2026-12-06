@@ -11,6 +11,7 @@ import {
 import { LiabilitiesService } from './liabilities.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { UserPayload } from '../auth/current-user.decorator';
+import { AllowApiToken } from '../api-tokens/allow-api-token.decorator';
 import {
   IsNotEmpty,
   IsNumber,
@@ -65,11 +66,13 @@ class AdjustLiabilityDto {
 export class LiabilitiesController {
   constructor(private liabilitiesService: LiabilitiesService) {}
 
+  @AllowApiToken()
   @Get()
   async findAll(@CurrentUser() user: UserPayload) {
     return this.liabilitiesService.findAll(user.userId);
   }
 
+  @AllowApiToken()
   @Get('transactions')
   async findTransactions(@CurrentUser() user: UserPayload) {
     return this.liabilitiesService.findTransactions(user.userId);
