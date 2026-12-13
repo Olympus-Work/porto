@@ -281,6 +281,14 @@ describe('TransactionsService', () => {
   });
 
   describe('update', () => {
+    it('keeps the stored date when an edit sends an empty date', async () => {
+      useTx({ ...mockTransaction, date: '2025-12-31' });
+      await service.update('tx-1', 'user-1', 'asset-1', 'buy', 5, 150, 2, '');
+      expect(transactionRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ date: '2025-12-31' }),
+      );
+    });
+
     it('should successfully update and return the transaction', async () => {
       const result = await service.update(
         'tx-1',

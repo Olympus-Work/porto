@@ -174,7 +174,8 @@ export class TransactionsService {
       quantity,
       price: asset.type === 'deposit' ? 1 : price,
       fee: asset.type === 'deposit' ? 0 : fee,
-      date: date || bangkokDateKey(),
+      // An empty date on edit keeps the trade's date rather than moving it to today.
+      date: date || tx.date,
     };
     await this.assertHistoryStaysValid(asset, id, {
       ...row,
