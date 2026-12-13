@@ -95,16 +95,13 @@ describe('PricesService', () => {
         },
       };
 
-      const result = await service.getCryptoPrices(['BTC'], ['thb', 'usd']);
+      const result = await service.getCryptoPrices(['BTC']);
       expect(result).toEqual(expected);
       expect(fetchSpy).toHaveBeenCalled();
 
       // Second call should return cached data without fetch
       fetchSpy.mockClear();
-      const cachedResult = await service.getCryptoPrices(
-        ['BTC'],
-        ['thb', 'usd'],
-      );
+      const cachedResult = await service.getCryptoPrices(['BTC']);
       expect(cachedResult).toEqual(expected);
       expect(fetchSpy).not.toHaveBeenCalled();
     });
@@ -112,7 +109,7 @@ describe('PricesService', () => {
     it('should throw HttpException when every upstream lookup fails', async () => {
       mockFetch(ALL_UPSTREAM_DOWN);
 
-      await expect(service.getCryptoPrices(['BTC'], ['usd'])).rejects.toThrow(
+      await expect(service.getCryptoPrices(['BTC'])).rejects.toThrow(
         HttpException,
       );
     });
@@ -136,16 +133,16 @@ describe('PricesService', () => {
         }),
       });
 
-      const result = await service.getCryptoPrices(['BTC', 'NOPE'], ['usd']);
+      const result = await service.getCryptoPrices(['BTC', 'NOPE']);
       expect(result.BTC.usd).toBe(60000);
       expect(result.NOPE).toBeUndefined();
     });
 
     it('should not cache anything when the fetch fails', async () => {
       mockFetch(ALL_UPSTREAM_DOWN);
-      await expect(
-        service.getCryptoPrices(['BTC'], ['thb', 'usd']),
-      ).rejects.toThrow(HttpException);
+      await expect(service.getCryptoPrices(['BTC'])).rejects.toThrow(
+        HttpException,
+      );
 
       // A failed attempt must not poison the 60s cache for the next caller.
       mockFetch({
@@ -162,12 +159,12 @@ describe('PricesService', () => {
         }),
       });
 
-      const result = await service.getCryptoPrices(['BTC'], ['thb', 'usd']);
+      const result = await service.getCryptoPrices(['BTC']);
       expect(result.BTC.usd).toBe(60000);
     });
 
     it('should serve an expired cache entry rather than throwing', async () => {
-      const cacheKey = 'crypto_BTC_thb,usd';
+      const cacheKey = 'crypto_BTC';
       (service as any).cache.set(cacheKey, {
         data: { BTC: { usd: 59000 } },
         expiresAt: Date.now() - 1, // already expired, so getCached() skips it
@@ -175,7 +172,7 @@ describe('PricesService', () => {
 
       mockFetch(ALL_UPSTREAM_DOWN);
 
-      const result = await service.getCryptoPrices(['BTC'], ['thb', 'usd']);
+      const result = await service.getCryptoPrices(['BTC']);
       expect(result).toEqual({ BTC: { usd: 59000 } });
     });
   });
@@ -282,13 +279,104 @@ describe('PricesService', () => {
       expect(service.getStockPrice).toHaveBeenCalledWith('THB=X');
     });
 
-    it('should return fallback FX rate on exception', async () => {
+    it('should throw 502 when no FX rate is available', async () => {
       jest
         .spyOn(service, 'getStockPrice')
         .mockRejectedValue(new Error('API failure'));
 
-      const rate = await service.getFxRate();
-      expect(rate).toBe(35.84); // fallback
+      const err = await service.getFxRate().catch((e) => e);
+      expect(err).toBeInstanceOf(HttpException);
+      expect(err.getStatus()).toBe(502); // never a made-up fallback rate
+    });
+
+    it('should serve a stale THB=X quote when Yahoo fails', async () => {
+      (service as any).cache.set('stock_THB=X', {
+        data: { price: 33.1, chg: 0 },
+        expiresAt: Date.now() - 1,
+      });
+      mockFetch(ALL_UPSTREAM_DOWN);
+
+      expect(await service.getFxRate()).toBe(33.1);
+    });
+  });
+
+  describe('quoteFor', () => {
+    const asset = (over: Record<string, unknown>) =>
+      ({
+        type: 'crypto',
+        symbol: 'BTC',
+        currency: 'USD',
+        yahooSymbol: null,
+        manualPrice: null,
+        ...over,
+      }) as any;
+
+    it('should price deposits at 1', async () => {
+      const q = await service.quoteFor(asset({ type: 'deposit' }), 0);
+      expect(q).toEqual({ price: 1, change24h: 0 });
+    });
+
+    it('should use the manual price for funds', async () => {
+      const q = await service.quoteFor(
+        asset({ type: 'fund', manualPrice: 12.5 }),
+        999,
+      );
+      expect(q).toEqual({ price: 12.5, change24h: 0 });
+    });
+
+    it('should pick the crypto quote in the native currency', async () => {
+      const spy = jest.spyOn(service, 'getCryptoPrices').mockResolvedValue({
+        BTC: {
+          usd: 60000,
+          usd_24h_change: 2.5,
+          thb: 2130000,
+          thb_24h_change: 2.1,
+        },
+      });
+
+      const q = await service.quoteFor(
+        asset({ type: 'crypto', symbol: 'BTC', currency: 'USD' }),
+        50000,
+      );
+      expect(q).toEqual({ price: 60000, change24h: 2.5 });
+      expect(spy).toHaveBeenCalledWith(['BTC']);
+    });
+
+    it('should use getStockPrice for stocks', async () => {
+      const spy = jest
+        .spyOn(service, 'getStockPrice')
+        .mockResolvedValue({ price: 180, chg: 1.2 });
+
+      const q = await service.quoteFor(
+        asset({ type: 'us', symbol: 'AAPL', yahooSymbol: 'AAPL' }),
+        150,
+      );
+      expect(q).toEqual({ price: 180, change24h: 1.2 });
+      expect(spy).toHaveBeenCalledWith('AAPL');
+    });
+
+    it('should fall back to manualPrice, then avgCost, when the fetch fails', async () => {
+      jest
+        .spyOn(service, 'getStockPrice')
+        .mockRejectedValue(new Error('Yahoo down'));
+
+      expect(
+        await service.quoteFor(
+          asset({
+            type: 'th',
+            symbol: 'AOT',
+            yahooSymbol: 'AOT.BK',
+            manualPrice: 55,
+          }),
+          40,
+        ),
+      ).toEqual({ price: 55, change24h: 0 });
+      expect(
+        await service.quoteFor(
+          asset({ type: 'th', symbol: 'AOT', yahooSymbol: 'AOT.BK' }),
+          40,
+        ),
+      ).toEqual({ price: 40, change24h: 0 });
     });
   });
 
@@ -307,6 +395,18 @@ describe('PricesService', () => {
       await (service as any).refreshYahooCredentials();
       expect((service as any).yahooCookie).toBe('A_COOKIE=123');
       expect((service as any).yahooCrumb).toBe('A_CRUMB_123');
+    });
+
+    it('should drop the crumb and cookie when the crumb request fails', async () => {
+      (service as any).yahooCrumb = 'OLD';
+      (service as any).yahooCookie = 'OLD_COOKIE';
+      mockFetch(ALL_UPSTREAM_DOWN); // direct + crumb queries both fail
+
+      await expect(service.getStockPrice('AAPL')).rejects.toThrow(
+        HttpException,
+      );
+      expect((service as any).yahooCrumb).toBeNull();
+      expect((service as any).yahooCookie).toBeNull();
     });
   });
 });

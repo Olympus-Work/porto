@@ -88,17 +88,9 @@ describe('AssetsService', () => {
         {
           provide: PricesService,
           useValue: {
-            getCryptoPrices: jest.fn().mockResolvedValue({
-              BTC: {
-                usd: 60000,
-                usd_24h_change: 2.5,
-                thb: 2100000,
-                thb_24h_change: 2.3,
-              },
-            }),
-            getStockPrice: jest.fn().mockResolvedValue({
-              price: 150,
-              chg: 1.2,
+            quoteFor: jest.fn().mockResolvedValue({
+              price: 60000,
+              change24h: 2.5,
             }),
           },
         },
@@ -125,20 +117,24 @@ describe('AssetsService', () => {
       expect(result[0].currentPrice).toBe(60000);
     });
 
-    it('should fall back to manualPrice or avgCost on price fetch error', async () => {
-      jest
-        .spyOn(pricesService, 'getCryptoPrices')
-        .mockRejectedValue(new Error('Network error'));
-      const customAsset = {
-        ...mockAsset,
-        manualPrice: 45000,
-      };
+    it('should call quoteFor once per asset with its avg cost and map price', async () => {
+      const second = { ...mockAsset, id: 'asset-2', symbol: 'ETH' };
       const qb = assetRepo.createQueryBuilder();
-      jest.spyOn(qb, 'getMany').mockResolvedValue([customAsset]);
+      jest.spyOn(qb, 'getMany').mockResolvedValue([mockAsset, second]);
       jest.spyOn(assetRepo, 'createQueryBuilder').mockReturnValue(qb);
+      jest
+        .spyOn(pricesService, 'quoteFor')
+        .mockResolvedValue({ price: 45000, change24h: 0 });
 
       const result = await service.findAll('user-1');
-      expect(result[0].currentPrice).toBe(45000);
+      expect(pricesService.quoteFor).toHaveBeenCalledTimes(2);
+      expect(pricesService.quoteFor).toHaveBeenNthCalledWith(
+        1,
+        mockAsset,
+        50000,
+      );
+      expect(pricesService.quoteFor).toHaveBeenNthCalledWith(2, second, 50000);
+      expect(result.map((a) => a.currentPrice)).toEqual([45000, 45000]);
     });
   });
 

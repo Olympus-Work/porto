@@ -4,7 +4,6 @@ import {
   ForbiddenException,
   BadRequestException,
   Logger,
-  OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
@@ -37,7 +36,7 @@ export interface EnrichedAsset {
 }
 
 @Injectable()
-export class AssetsService implements OnModuleInit {
+export class AssetsService {
   private readonly logger = new Logger(AssetsService.name);
   constructor(
     @InjectRepository(Asset)
@@ -47,55 +46,6 @@ export class AssetsService implements OnModuleInit {
     private positionService: PositionService,
     private pricesService: PricesService,
   ) {}
-
-  async onModuleInit() {
-    this.logger.log(
-      'Running DB migration: CoinGecko IDs to Binance Symbols...',
-    );
-    const cgToBinanceMap: Record<string, string> = {
-      bitcoin: 'BTC',
-      ethereum: 'ETH',
-      solana: 'SOL',
-      binancecoin: 'BNB',
-      ripple: 'XRP',
-      cardano: 'ADA',
-      dogecoin: 'DOGE',
-      polkadot: 'DOT',
-      'matic-network': 'MATIC',
-      'avalanche-2': 'AVAX',
-      chainlink: 'LINK',
-      uniswap: 'UNI',
-      litecoin: 'LTC',
-      near: 'NEAR',
-      cosmos: 'ATOM',
-      optimism: 'OP',
-      arbitrum: 'ARB',
-      sui: 'SUI',
-      aptos: 'APT',
-      pepe: 'PEPE',
-      'shiba-inu': 'SHIB',
-      'the-open-network': 'TON',
-      tron: 'TRX',
-      tether: 'USDT',
-      'usd-coin': 'USDC',
-    };
-
-    let updatedCount = 0;
-    for (const [cgId, sym] of Object.entries(cgToBinanceMap)) {
-      const result = await this.assetRepo.update(
-        { type: 'crypto', symbol: cgId },
-        { symbol: sym },
-      );
-      if (result.affected && result.affected > 0) {
-        updatedCount += result.affected;
-      }
-    }
-    if (updatedCount > 0) {
-      this.logger.log(
-        `Successfully migrated ${updatedCount} crypto assets to Binance symbols.`,
-      );
-    }
-  }
 
   async findAll(userId: string): Promise<EnrichedAsset[]> {
     this.logger.log(`Fetching all assets for user=${userId}`);
@@ -108,74 +58,8 @@ export class AssetsService implements OnModuleInit {
       .addOrderBy('asset.symbol', 'ASC')
       .getMany();
 
-    const enriched: EnrichedAsset[] = [];
-    for (const asset of assets) {
-      const simpleTxs = (asset.transactions || []).map(toSimpleTransaction);
-      const position = this.positionService.calculate(
-        simpleTxs,
-        asset.direction || 'long',
-      );
-
-      let currentPrice = 0;
-      let change24h = 0;
-
-      if (asset.type === 'deposit') {
-        currentPrice = 1;
-      } else if (asset.type === 'fund') {
-        currentPrice = Number(asset.manualPrice || 0);
-      } else {
-        try {
-          if (asset.type === 'crypto' && asset.symbol) {
-            const data = await this.pricesService.getCryptoPrices(
-              [asset.symbol],
-              ['thb', 'usd'],
-            );
-            const val = data?.[asset.symbol];
-            if (val) {
-              const q = (asset.currency || 'THB').toLowerCase();
-              currentPrice = Number(val[q] || 0);
-              change24h = Number(val[`${q}_24h_change`] || 0);
-            }
-          } else if (
-            (asset.type === 'th' || asset.type === 'us') &&
-            asset.yahooSymbol
-          ) {
-            const data = await this.pricesService.getStockPrice(
-              asset.yahooSymbol,
-            );
-            if (data) {
-              currentPrice = Number(data.price || 0);
-              change24h = Number(data.chg || 0);
-            }
-          }
-        } catch {
-          currentPrice = Number(asset.manualPrice || position.avgCost || 0);
-        }
-      }
-
-      enriched.push({
-        id: asset.id,
-        portfolioId: asset.portfolioId,
-        type: asset.type,
-        symbol: asset.symbol,
-        name: asset.name,
-        currency: asset.currency,
-        cgId: asset.cgId,
-        yahooSymbol: asset.yahooSymbol,
-        manualPrice: asset.manualPrice,
-        sortOrder: asset.sortOrder,
-        direction: asset.direction || 'long',
-        portfolio: {
-          id: asset.portfolio.id,
-          name: asset.portfolio.name,
-          color: asset.portfolio.color,
-        },
-        currentPrice,
-        change24h,
-        position,
-      });
-    }
-
+    // Prices are fetched in parallel; PricesService dedupes identical calls.
+    const enriched = await Promise.all(assets.map((a) => this.enrich(a)));
     this.logger.log(
       `Returning ${enriched.length} enriched assets for user=${userId}`,
     );
@@ -194,51 +78,19 @@ export class AssetsService implements OnModuleInit {
     if (!asset) {
       throw new NotFoundException('ไม่พบสินทรัพย์นี้');
     }
+    return this.enrich(asset);
+  }
 
-    const simpleTxs = (asset.transactions || []).map(toSimpleTransaction);
+  /** Position from its transactions plus the live price in its native currency. */
+  private async enrich(asset: Asset): Promise<EnrichedAsset> {
     const position = this.positionService.calculate(
-      simpleTxs,
+      (asset.transactions || []).map(toSimpleTransaction),
       asset.direction || 'long',
     );
-
-    let currentPrice = 0;
-    let change24h = 0;
-
-    if (asset.type === 'deposit') {
-      currentPrice = 1;
-    } else if (asset.type === 'fund') {
-      currentPrice = Number(asset.manualPrice || 0);
-    } else {
-      try {
-        if (asset.type === 'crypto' && asset.symbol) {
-          const data = await this.pricesService.getCryptoPrices(
-            [asset.symbol],
-            ['thb', 'usd'],
-          );
-          const val = data?.[asset.symbol];
-          if (val) {
-            // Return the price in the asset's native currency; the frontend converts for display.
-            const q = (asset.currency || 'THB').toLowerCase(); // 'thb' | 'usd'
-            currentPrice = Number(val[q] || 0);
-            change24h = Number(val[`${q}_24h_change`] || 0);
-          }
-        } else if (
-          (asset.type === 'th' || asset.type === 'us') &&
-          asset.yahooSymbol
-        ) {
-          const data = await this.pricesService.getStockPrice(
-            asset.yahooSymbol,
-          );
-          if (data) {
-            currentPrice = Number(data.price || 0);
-            change24h = Number(data.chg || 0);
-          }
-        }
-      } catch {
-        currentPrice = Number(asset.manualPrice || position.avgCost || 0);
-      }
-    }
-
+    const { price, change24h } = await this.pricesService.quoteFor(
+      asset,
+      position.avgCost,
+    );
     return {
       id: asset.id,
       portfolioId: asset.portfolioId,
@@ -256,7 +108,7 @@ export class AssetsService implements OnModuleInit {
         name: asset.portfolio.name,
         color: asset.portfolio.color,
       },
-      currentPrice,
+      currentPrice: price,
       change24h,
       position,
     };

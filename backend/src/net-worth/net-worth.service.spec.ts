@@ -35,6 +35,7 @@ const mockNetWorthHistory = {
 describe('NetWorthService', () => {
   let service: NetWorthService;
   let pricesService: PricesService;
+  let historyRepo: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -62,9 +63,8 @@ describe('NetWorthService', () => {
           provide: getRepositoryToken(NetWorthHistory),
           useValue: {
             find: jest.fn().mockResolvedValue([mockNetWorthHistory]),
-            findOne: jest.fn().mockResolvedValue(mockNetWorthHistory),
-            create: jest.fn().mockReturnValue(mockNetWorthHistory),
-            save: jest.fn().mockResolvedValue(mockNetWorthHistory),
+            upsert: jest.fn().mockResolvedValue(undefined),
+            findOneByOrFail: jest.fn().mockResolvedValue(mockNetWorthHistory),
             createQueryBuilder: jest.fn().mockReturnValue({
               where: jest.fn().mockReturnThis(),
               andWhere: jest.fn().mockReturnThis(),
@@ -85,12 +85,9 @@ describe('NetWorthService', () => {
           provide: PricesService,
           useValue: {
             getFxRate: jest.fn().mockResolvedValue(35),
-            getCryptoPrices: jest.fn().mockResolvedValue({
-              BTC: { usd: 60000, usd_24h_change: 2.5 },
-            }),
-            getStockPrice: jest.fn().mockResolvedValue({
-              price: 150,
-              chg: 1.2,
+            quoteFor: jest.fn().mockResolvedValue({
+              price: 60000,
+              change24h: 2.5,
             }),
           },
         },
@@ -99,6 +96,7 @@ describe('NetWorthService', () => {
 
     service = module.get<NetWorthService>(NetWorthService);
     pricesService = module.get<PricesService>(PricesService);
+    historyRepo = module.get(getRepositoryToken(NetWorthHistory));
   });
 
   it('should be defined', () => {
@@ -118,12 +116,11 @@ describe('NetWorthService', () => {
       });
     });
 
-    it('should handle price fetch errors safely', async () => {
+    it('should reject when the FX rate is unavailable (no made-up rate)', async () => {
       jest
-        .spyOn(pricesService, 'getCryptoPrices')
-        .mockRejectedValue(new Error('CoinGecko failed'));
-      const summary = await service.getSummary('user-1');
-      expect(summary).toBeDefined();
+        .spyOn(pricesService, 'getFxRate')
+        .mockRejectedValue(new Error('Yahoo down'));
+      await expect(service.getSummary('user-1')).rejects.toThrow('Yahoo down');
     });
   });
 
@@ -135,9 +132,22 @@ describe('NetWorthService', () => {
   });
 
   describe('recordSnapshot', () => {
-    it('should create new or update existing snapshot for today', async () => {
+    it('should upsert today Bangkok row on (userId, date) and return the stored one', async () => {
+      const stored = { ...mockNetWorthHistory, date: bangkokDateKey() };
+      historyRepo.findOneByOrFail.mockResolvedValue(stored);
+
       const result = await service.recordSnapshot('user-1');
-      expect(result).toEqual(mockNetWorthHistory);
+      expect(historyRepo.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'user-1',
+          date: bangkokDateKey(),
+          totalAssetsThb: 60000 * 35,
+          netWorthThb: 60000 * 35 - 2000,
+          fxRate: 35,
+        }),
+        ['userId', 'date'],
+      );
+      expect(result).toBe(stored);
     });
   });
 });
