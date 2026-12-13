@@ -13,6 +13,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import type { UserPayload } from '../auth/current-user.decorator';
 import { AllowApiToken } from '../api-tokens/allow-api-token.decorator';
 import {
+  ArrayNotEmpty,
   IsNotEmpty,
   IsEnum,
   IsOptional,
@@ -70,6 +71,7 @@ class UpdateAssetDto {
 }
 
 class ReorderAssetsDto {
+  @ArrayNotEmpty()
   @IsArray()
   @IsUUID(4, { each: true })
   orderedIds: string[];
