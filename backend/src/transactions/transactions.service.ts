@@ -11,6 +11,7 @@ import { Asset } from '../assets/entities/asset.entity';
 import {
   PositionService,
   SimpleTransaction,
+  toSimpleTransaction,
 } from '../position/position.service';
 
 @Injectable()
@@ -213,16 +214,10 @@ export class TransactionsService {
     const rows = await this.transactionRepo.find({
       where: { assetId: asset.id },
     });
-    const toSimple = (t: Transaction): SimpleTransaction => ({
-      quantity: Number(t.quantity),
-      price: Number(t.price),
-      fee: Number(t.fee),
-      side: t.side,
-      date: t.date,
-      createdAt: t.createdAt,
-    });
-    const before = rows.map(toSimple);
-    const after = rows.filter((t) => t.id !== removedId).map(toSimple);
+    const before = rows.map(toSimpleTransaction);
+    const after = rows
+      .filter((t) => t.id !== removedId)
+      .map(toSimpleTransaction);
     if (added) after.push(added);
 
     const direction = asset.direction === 'short' ? 'short' : 'long';
