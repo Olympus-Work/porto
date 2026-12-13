@@ -24,7 +24,8 @@ export class PricesController {
 
   @AllowApiToken()
   @Get('crypto')
-  // Always answers in usd and thb; an old `vs_currencies` param is ignored.
+  // Answers in usd, plus thb when an FX rate is available; an old
+  // `vs_currencies` param is ignored.
   async getCrypto(@Query('ids') ids: string) {
     if (!ids) {
       throw new HttpException('Missing ids parameter', HttpStatus.BAD_REQUEST);
