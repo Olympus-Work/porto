@@ -11,9 +11,10 @@ interface CacheEntry {
 export interface CryptoQuote {
   usd: number;
   usd_24h_change: number;
-  thb: number;
-  thb_24h_change: number;
-  [key: string]: number;
+  // Missing when no FX rate is available; the usd fields still work.
+  thb?: number;
+  thb_24h_change?: number;
+  [key: string]: number | undefined;
 }
 export type CryptoPrices = Record<string, CryptoQuote>;
 
@@ -105,7 +106,13 @@ export class PricesService {
         `Fetching crypto prices from Binance for symbols=${ids.join(',')}`,
       );
       try {
-        const fx = await this.getFxRate();
+        // FX only feeds the thb fields, so a missing rate must not hide usd prices.
+        const fx = await this.getFxRate().catch(() => null);
+        const quote = (usd: number, change: number): CryptoQuote => ({
+          usd,
+          usd_24h_change: change,
+          ...(fx ? { thb: usd * fx, thb_24h_change: change } : {}),
+        });
         const result: CryptoPrices = {};
         const failedIds: string[] = [];
 
@@ -123,12 +130,7 @@ export class PricesService {
               const id = item.symbol.replace('USDT', '');
               const usdPrice = parseFloat(item.lastPrice);
               const usdChange = parseFloat(item.priceChangePercent);
-              result[id] = {
-                usd: usdPrice,
-                usd_24h_change: usdChange,
-                thb: usdPrice * fx,
-                thb_24h_change: usdChange,
-              };
+              result[id] = quote(usdPrice, usdChange);
             }
             // Collect IDs that weren't in the Binance response
             for (const id of binanceIds) {
@@ -147,12 +149,7 @@ export class PricesService {
                   const item = (await singleResp.json()) as BinanceTicker;
                   const usdPrice = parseFloat(item.lastPrice);
                   const usdChange = parseFloat(item.priceChangePercent);
-                  result[id] = {
-                    usd: usdPrice,
-                    usd_24h_change: usdChange,
-                    thb: usdPrice * fx,
-                    thb_24h_change: usdChange,
-                  };
+                  result[id] = quote(usdPrice, usdChange);
                 } else {
                   failedIds.push(id);
                 }
@@ -173,12 +170,7 @@ export class PricesService {
             if (yahooData && yahooData.price) {
               const usdPrice = yahooData.price;
               const usdChange = yahooData.chg || 0;
-              result[id] = {
-                usd: usdPrice,
-                usd_24h_change: usdChange,
-                thb: usdPrice * fx,
-                thb_24h_change: usdChange,
-              };
+              result[id] = quote(usdPrice, usdChange);
             }
           } catch (e) {
             this.logger.warn(
@@ -191,12 +183,7 @@ export class PricesService {
         for (const id of ids) {
           if (!result[id]) {
             if (id === 'USDT') {
-              result[id] = {
-                usd: 1,
-                usd_24h_change: 0,
-                thb: fx,
-                thb_24h_change: 0,
-              };
+              result[id] = quote(1, 0);
             }
           }
         }
@@ -208,7 +195,8 @@ export class PricesService {
           throw new Error(`no prices resolved for symbols=${ids.join(',')}`);
         }
 
-        this.setCached(cacheKey, result, 60000); // 60s cache
+        // Without FX the thb fields are missing: do not keep that for 60s.
+        if (fx) this.setCached(cacheKey, result, 60000);
         this.logger.log(`Successfully fetched crypto prices from Binance`);
         return result;
       } catch (e) {
@@ -464,6 +452,8 @@ export class PricesService {
         const val = (await this.getCryptoPrices([asset.symbol]))[asset.symbol];
         if (val) {
           const q = (asset.currency || 'THB').toLowerCase(); // 'thb' | 'usd'
+          // thb is missing without an FX rate: use the fallback below.
+          if (val[q] === undefined) throw new Error(`no  price`);
           return {
             price: Number(val[q] || 0),
             change24h: Number(val[`${q}_24h_change`] || 0),
