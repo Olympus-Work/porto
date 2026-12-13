@@ -362,6 +362,39 @@ describe('TransactionsService', () => {
       ).rejects.toThrow(BadRequestException);
       expect(transactionRepo.save).not.toHaveBeenCalled();
     });
+
+    it('should allow editing a buy that a same-day later sell depends on', async () => {
+      const buy = row({ id: 'tx-buy', asset: mockTransaction.asset });
+      useTx(buy);
+      useAsset({
+        id: 'asset-1',
+        type: 'us',
+        direction: 'long',
+        portfolio: { id: 'port-1', userId: 'user-1' },
+      });
+      jest.spyOn(transactionRepo, 'find').mockResolvedValue([
+        buy,
+        row({
+          id: 'tx-sell',
+          side: 'sell',
+          price: 120,
+          createdAt: new Date('2026-01-01T09:00:00Z'),
+        }),
+      ]);
+
+      const result = await service.update(
+        'tx-buy',
+        'user-1',
+        'asset-1',
+        'buy',
+        10,
+        105,
+        0,
+        '2026-01-01',
+      );
+      expect(result).toBeDefined();
+      expect(transactionRepo.save).toHaveBeenCalled();
+    });
   });
 
   describe('remove', () => {
