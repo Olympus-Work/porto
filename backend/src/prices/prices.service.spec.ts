@@ -44,6 +44,21 @@ const fxHandler = () => ({
   }),
 });
 
+// Binance up, every Yahoo endpoint (including the THB=X FX lookup) down.
+function mockFxDownBinanceUp() {
+  return mockFetch({
+    ...ALL_UPSTREAM_DOWN,
+    [BINANCE_TICKER]: () => ({
+      ok: true,
+      json: jest
+        .fn()
+        .mockResolvedValue([
+          { symbol: 'BTCUSDT', lastPrice: '50000', priceChangePercent: '2' },
+        ]),
+    }),
+  });
+}
+
 describe('PricesService', () => {
   let service: PricesService;
 
@@ -161,6 +176,26 @@ describe('PricesService', () => {
 
       const result = await service.getCryptoPrices(['BTC']);
       expect(result.BTC.usd).toBe(60000);
+    });
+
+    it('should still resolve usd-only quotes when the FX lookup fails', async () => {
+      mockFxDownBinanceUp();
+
+      const result = await service.getCryptoPrices(['BTC']);
+      expect(result.BTC.usd).toBe(50000);
+      expect(result.BTC.usd_24h_change).toBe(2);
+      expect(result.BTC.thb).toBeUndefined();
+    });
+
+    it('should not cache crypto results when FX is unavailable', async () => {
+      mockFxDownBinanceUp();
+      await service.getCryptoPrices(['BTC']);
+
+      // thb-less quotes must not be served from the 60s cache.
+      const cryptoKeys = [...(service as any).cache.keys()].filter(
+        (k: string) => k.startsWith('crypto_'),
+      );
+      expect(cryptoKeys).toEqual([]);
     });
 
     it('should serve an expired cache entry rather than throwing', async () => {
@@ -353,6 +388,36 @@ describe('PricesService', () => {
       );
       expect(q).toEqual({ price: 180, change24h: 1.2 });
       expect(spy).toHaveBeenCalledWith('AAPL');
+    });
+
+    it('should price a USD crypto from the usd field when FX is down', async () => {
+      mockFxDownBinanceUp();
+
+      const q = await service.quoteFor(
+        asset({
+          type: 'crypto',
+          symbol: 'BTC',
+          currency: 'USD',
+          manualPrice: 42000,
+        }),
+        40000,
+      );
+      expect(q).toEqual({ price: 50000, change24h: 2 });
+    });
+
+    it('should fall back to manualPrice for a THB crypto when FX is down', async () => {
+      mockFxDownBinanceUp();
+
+      const q = await service.quoteFor(
+        asset({
+          type: 'crypto',
+          symbol: 'BTC',
+          currency: 'THB',
+          manualPrice: 1500000,
+        }),
+        1400000,
+      );
+      expect(q).toEqual({ price: 1500000, change24h: 0 });
     });
 
     it('should fall back to manualPrice, then avgCost, when the fetch fails', async () => {
