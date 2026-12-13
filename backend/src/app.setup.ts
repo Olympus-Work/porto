@@ -13,6 +13,9 @@ export function configureApp(app: NestExpressApplication): void {
   // Behind Railway's proxy — needed so rate limiting sees the real client IP
   app.set('trust proxy', 1);
 
+  // Backup import sends the whole encrypted file as base64 JSON; the 100kb default rejects real backups.
+  app.useBodyParser('json', { limit: '20mb' });
+
   // Security headers. CSP allows only self + Google Fonts (Anuphan);
   // 'unsafe-inline' styles are required by the SPA's inline style attributes
   // (charts use conic-gradient via style props).
