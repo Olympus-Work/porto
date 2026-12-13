@@ -8,7 +8,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Transaction } from './entities/transaction.entity';
 import { Asset } from '../assets/entities/asset.entity';
-import { PositionService } from '../position/position.service';
+import {
+  PositionService,
+  SimpleTransaction,
+} from '../position/position.service';
 
 @Injectable()
 export class TransactionsService {
@@ -95,48 +98,20 @@ export class TransactionsService {
       dbSide = 'sell';
     }
 
-    // 3. Validate quantity does not exceed position
-    // For short assets: block buy (cover) exceeding short quantity
-    // For long assets: block sell exceeding held quantity
-    const isShort = asset.direction === 'short';
-    const shouldValidate = isShort ? dbSide === 'buy' : dbSide === 'sell';
-
-    if (shouldValidate) {
-      const existingTxs = await this.transactionRepo.find({
-        where: { assetId },
-      });
-      // Map to SimpleTransaction for math
-      const simpleTxs = existingTxs.map((t) => ({
-        quantity: Number(t.quantity),
-        price: Number(t.price),
-        fee: Number(t.fee),
-        side: t.side,
-        date: t.date,
-      }));
-      const position = this.positionService.calculate(
-        simpleTxs,
-        isShort ? 'short' : 'long',
-      );
-
-      if (quantity > position.quantity + 1e-9) {
-        const msg = isShort
-          ? `ไม่สามารถ cover เกินจำนวนที่ short อยู่ได้ (ปัจจุบัน short อยู่ ${position.quantity} หน่วย)`
-          : `ไม่สามารถขายเกินจำนวนที่ถืออยู่ได้ (ปัจจุบันถืออยู่ ${position.quantity} หน่วย)`;
-        throw new BadRequestException(msg);
-      }
-    }
-
-    this.logger.log(
-      `Transaction validated – persisting side=${dbSide} for asset=${assetId}`,
-    );
-    const tx = this.transactionRepo.create({
-      assetId,
+    // 3. The holding must not go below zero at any point in history
+    const row = {
       side: dbSide,
       quantity,
       price: asset.type === 'deposit' ? 1 : price,
       fee: asset.type === 'deposit' ? 0 : fee,
       date: date || new Date().toISOString().slice(0, 10),
-    });
+    };
+    await this.assertHistoryStaysValid(asset, null, row);
+
+    this.logger.log(
+      `Transaction validated – persisting side=${dbSide} for asset=${assetId}`,
+    );
+    const tx = this.transactionRepo.create({ assetId, ...row });
 
     const saved = await this.transactionRepo.save(tx);
     this.logger.log(
@@ -190,43 +165,25 @@ export class TransactionsService {
       dbSide = 'sell';
     }
 
-    // 4. Validate quantity does not exceed position (excluding the current transaction being edited)
-    const isShort = asset.direction === 'short';
-    const shouldValidate = isShort ? dbSide === 'buy' : dbSide === 'sell';
-
-    if (shouldValidate) {
-      const existingTxs = await this.transactionRepo.find({
-        where: { assetId },
-      });
-      // Map to SimpleTransaction for math, excluding the current transaction being edited
-      const simpleTxs = existingTxs
-        .filter((t) => t.id !== id)
-        .map((t) => ({
-          quantity: Number(t.quantity),
-          price: Number(t.price),
-          fee: Number(t.fee),
-          side: t.side,
-          date: t.date,
-        }));
-      const position = this.positionService.calculate(
-        simpleTxs,
-        isShort ? 'short' : 'long',
-      );
-
-      if (quantity > position.quantity + 1e-9) {
-        const msg = isShort
-          ? `ไม่สามารถ cover เกินจำนวนที่ short อยู่ได้ (ปัจจุบัน short อยู่ ${position.quantity} หน่วย)`
-          : `ไม่สามารถขายเกินจำนวนที่ถืออยู่ได้ (ปัจจุบันถืออยู่ ${position.quantity} หน่วย)`;
-        throw new BadRequestException(msg);
-      }
+    // 4. The holding must not go below zero at any point in history. The
+    // edited row keeps its creation time, so its place within a day stays put.
+    const row = {
+      side: dbSide,
+      quantity,
+      price: asset.type === 'deposit' ? 1 : price,
+      fee: asset.type === 'deposit' ? 0 : fee,
+      date: date || new Date().toISOString().slice(0, 10),
+    };
+    await this.assertHistoryStaysValid(asset, id, {
+      ...row,
+      createdAt: tx.createdAt,
+    });
+    // Moving the row to another asset takes it out of the old asset's history.
+    if (tx.assetId !== assetId) {
+      await this.assertHistoryStaysValid(tx.asset, id, null);
     }
 
-    tx.assetId = assetId;
-    tx.side = dbSide;
-    tx.quantity = quantity;
-    tx.price = asset.type === 'deposit' ? 1 : price;
-    tx.fee = asset.type === 'deposit' ? 0 : fee;
-    tx.date = date || new Date().toISOString().slice(0, 10);
+    Object.assign(tx, { assetId, ...row });
 
     const saved = await this.transactionRepo.save(tx);
     this.logger.log(`Transaction updated successfully id=${id}`);
@@ -235,8 +192,48 @@ export class TransactionsService {
 
   async remove(id: string, userId: string): Promise<void> {
     this.logger.log(`Deleting transaction id=${id} for user=${userId}`);
-    await this.findOne(id, userId);
+    const tx = await this.findOne(id, userId);
+    await this.assertHistoryStaysValid(tx.asset, id, null);
     await this.transactionRepo.delete(id);
     this.logger.log(`Transaction deleted id=${id}`);
+  }
+
+  /**
+   * Rejects a change that makes the holding go below zero at any point in the
+   * asset's history (by date, then creation time). Checking only the final
+   * quantity let a backdated sell, or deleting an earlier buy, through.
+   * An asset whose history was already broken before the change is not
+   * blocked, so old data can still be fixed.
+   */
+  private async assertHistoryStaysValid(
+    asset: Pick<Asset, 'id' | 'direction'>,
+    removedId: string | null,
+    added: SimpleTransaction | null,
+  ): Promise<void> {
+    const rows = await this.transactionRepo.find({
+      where: { assetId: asset.id },
+    });
+    const toSimple = (t: Transaction): SimpleTransaction => ({
+      quantity: Number(t.quantity),
+      price: Number(t.price),
+      fee: Number(t.fee),
+      side: t.side,
+      date: t.date,
+      createdAt: t.createdAt,
+    });
+    const before = rows.map(toSimple);
+    const after = rows.filter((t) => t.id !== removedId).map(toSimple);
+    if (added) after.push(added);
+
+    const direction = asset.direction === 'short' ? 'short' : 'long';
+    const oversell = this.positionService.findOversell(after, direction);
+    if (!oversell || this.positionService.findOversell(before, direction)) {
+      return;
+    }
+    throw new BadRequestException(
+      direction === 'short'
+        ? `ไม่สามารถ cover เกินจำนวนที่ short อยู่ได้ (ณ วันที่ ${oversell.date} short อยู่ ${oversell.held} หน่วย)`
+        : `ไม่สามารถขายเกินจำนวนที่ถืออยู่ได้ (ณ วันที่ ${oversell.date} ถืออยู่ ${oversell.held} หน่วย)`,
+    );
   }
 }

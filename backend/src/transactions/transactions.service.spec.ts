@@ -7,6 +7,19 @@ import { Asset } from '../assets/entities/asset.entity';
 import { PositionService } from '../position/position.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 
+/** A stored row, as transactionRepo.find returns it. */
+const row = (over: Partial<Transaction> = {}): any => ({
+  id: 'tx-1',
+  assetId: 'asset-1',
+  side: 'buy',
+  quantity: 10,
+  price: 100,
+  fee: 0,
+  date: '2026-01-01',
+  createdAt: new Date('2026-01-01T08:00:00Z'),
+  ...over,
+});
+
 const mockTransaction = {
   id: 'tx-1',
   assetId: 'asset-1',
@@ -15,9 +28,11 @@ const mockTransaction = {
   price: 150,
   fee: 5,
   date: '2026-01-01',
+  createdAt: new Date('2026-01-01T08:00:00Z'),
   asset: {
     id: 'asset-1',
     type: 'us',
+    direction: 'long',
     portfolio: {
       id: 'port-1',
       userId: 'user-1',
@@ -29,7 +44,6 @@ describe('TransactionsService', () => {
   let service: TransactionsService;
   let transactionRepo: Repository<Transaction>;
   let assetRepo: Repository<Asset>;
-  let positionService: PositionService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -65,14 +79,7 @@ describe('TransactionsService', () => {
             }),
           },
         },
-        {
-          provide: PositionService,
-          useValue: {
-            calculate: jest
-              .fn()
-              .mockReturnValue({ quantity: 20, avgCost: 100 }),
-          },
-        },
+        PositionService,
       ],
     }).compile();
 
@@ -81,8 +88,21 @@ describe('TransactionsService', () => {
       getRepositoryToken(Transaction),
     );
     assetRepo = module.get<Repository<Asset>>(getRepositoryToken(Asset));
-    positionService = module.get<PositionService>(PositionService);
   });
+
+  /** Point the asset lookup at another asset (per test override). */
+  const useAsset = (asset: any) => {
+    const qb = assetRepo.createQueryBuilder();
+    jest.spyOn(qb, 'getOne').mockResolvedValue(asset);
+    jest.spyOn(assetRepo, 'createQueryBuilder').mockReturnValue(qb);
+  };
+
+  /** Point the transaction lookup (findOne) at another row. */
+  const useTx = (tx: any) => {
+    const qb = transactionRepo.createQueryBuilder();
+    jest.spyOn(qb, 'getOne').mockResolvedValue(tx);
+    jest.spyOn(transactionRepo, 'createQueryBuilder').mockReturnValue(qb);
+  };
 
   it('should be defined', () => {
     expect(service).toBeDefined();
@@ -138,14 +158,12 @@ describe('TransactionsService', () => {
     });
 
     it('should map deposit side correctly and save for deposit asset type', async () => {
-      const depositAsset = {
+      useAsset({
         id: 'asset-2',
         type: 'deposit',
+        direction: 'long',
         portfolio: { id: 'port-1', userId: 'user-1' },
-      };
-      const assetQb = assetRepo.createQueryBuilder();
-      jest.spyOn(assetQb, 'getOne').mockResolvedValue(depositAsset as any);
-      jest.spyOn(assetRepo, 'createQueryBuilder').mockReturnValue(assetQb);
+      });
 
       const result = await service.create(
         'user-1',
@@ -160,14 +178,12 @@ describe('TransactionsService', () => {
     });
 
     it('should throw BadRequestException if side is invalid for deposit asset', async () => {
-      const depositAsset = {
+      useAsset({
         id: 'asset-2',
         type: 'deposit',
+        direction: 'long',
         portfolio: { id: 'port-1', userId: 'user-1' },
-      };
-      const assetQb = assetRepo.createQueryBuilder();
-      jest.spyOn(assetQb, 'getOne').mockResolvedValue(depositAsset as any);
-      jest.spyOn(assetRepo, 'createQueryBuilder').mockReturnValue(assetQb);
+      });
 
       await expect(
         service.create('user-1', 'asset-2', 'invalid' as any, 500, 1, 0, ''),
@@ -175,14 +191,78 @@ describe('TransactionsService', () => {
     });
 
     it('should throw BadRequestException if selling more than current quantity', async () => {
-      jest.spyOn(positionService, 'calculate').mockReturnValue({
-        quantity: 2,
-        avgCost: 100,
-        realizedPnl: 0,
-        totalCost: 200,
-      });
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([row({ quantity: 2 })]);
       await expect(
         service.create('user-1', 'asset-1', 'sell', 5, 200, 0, ''),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should reject a sell dated before the buy it closes', async () => {
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([
+          row({ side: 'buy', quantity: 10, date: '2026-02-01' }),
+        ]);
+      await expect(
+        service.create('user-1', 'asset-1', 'sell', 5, 100, 0, '2026-01-15'),
+      ).rejects.toThrow(BadRequestException);
+      expect(transactionRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('should accept the same sell dated after the buy', async () => {
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([
+          row({ side: 'buy', quantity: 10, date: '2026-02-01' }),
+        ]);
+      const result = await service.create(
+        'user-1',
+        'asset-1',
+        'sell',
+        5,
+        100,
+        0,
+        '2026-03-01',
+      );
+      expect(result).toBeDefined();
+      expect(transactionRepo.save).toHaveBeenCalled();
+    });
+
+    it('should accept a buy on a history that is already oversold', async () => {
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([
+          row({ id: 'tx-sell', side: 'sell', quantity: 5, date: '2026-01-01' }),
+          row({ id: 'tx-buy', side: 'buy', quantity: 10, date: '2026-02-01' }),
+        ]);
+      const result = await service.create(
+        'user-1',
+        'asset-1',
+        'buy',
+        1,
+        100,
+        0,
+        '2026-03-01',
+      );
+      expect(result).toBeDefined();
+    });
+
+    it('should reject a buy that covers more than a short asset holds', async () => {
+      useAsset({
+        id: 'asset-1',
+        type: 'us',
+        direction: 'short',
+        portfolio: { id: 'port-1', userId: 'user-1' },
+      });
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([
+          row({ side: 'sell', quantity: 3, date: '2026-01-01' }),
+        ]);
+      await expect(
+        service.create('user-1', 'asset-1', 'buy', 5, 100, 0, '2026-02-01'),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -203,14 +283,35 @@ describe('TransactionsService', () => {
     });
 
     it('should throw BadRequestException on sell update exceeding holdings limit', async () => {
-      jest.spyOn(positionService, 'calculate').mockReturnValue({
-        quantity: 2,
-        avgCost: 100,
-        realizedPnl: 0,
-        totalCost: 200,
-      });
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([row({ side: 'buy', quantity: 10 })]);
       await expect(
         service.update('tx-1', 'user-1', 'asset-1', 'sell', 10, 150, 2, ''),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should reject an update that lowers a buy below what was later sold', async () => {
+      useTx(
+        row({ id: 'tx-buy', side: 'buy', quantity: 10, date: '2026-01-01' }),
+      );
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([
+          row({ id: 'tx-buy', side: 'buy', quantity: 10, date: '2026-01-01' }),
+          row({ id: 'tx-sell', side: 'sell', quantity: 8, date: '2026-02-01' }),
+        ]);
+      await expect(
+        service.update(
+          'tx-buy',
+          'user-1',
+          'asset-1',
+          'buy',
+          5,
+          100,
+          0,
+          '2026-01-01',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -219,6 +320,27 @@ describe('TransactionsService', () => {
     it('should successfully remove transaction', async () => {
       await service.remove('tx-1', 'user-1');
       expect(transactionRepo.delete).toHaveBeenCalledWith('tx-1');
+    });
+
+    it('should reject removing a buy a later sell depends on', async () => {
+      const buy = row({
+        id: 'tx-buy',
+        side: 'buy',
+        quantity: 10,
+        date: '2026-01-01',
+        asset: mockTransaction.asset,
+      });
+      useTx(buy);
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([
+          buy,
+          row({ id: 'tx-sell', side: 'sell', quantity: 5, date: '2026-02-01' }),
+        ]);
+      await expect(service.remove('tx-buy', 'user-1')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(transactionRepo.delete).not.toHaveBeenCalled();
     });
   });
 });

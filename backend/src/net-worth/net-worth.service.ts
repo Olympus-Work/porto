@@ -75,6 +75,7 @@ export class NetWorthService {
         fee: Number(t.fee),
         side: t.side,
         date: t.date,
+        createdAt: t.createdAt,
       }));
       const position = this.positionService.calculate(
         simpleTxs,

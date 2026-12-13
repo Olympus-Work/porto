@@ -112,6 +112,7 @@ export class AssetsService implements OnModuleInit {
         fee: Number(t.fee),
         side: t.side,
         date: t.date,
+        createdAt: t.createdAt,
       }));
       const position = this.positionService.calculate(
         simpleTxs,
@@ -203,6 +204,7 @@ export class AssetsService implements OnModuleInit {
       fee: Number(t.fee),
       side: t.side,
       date: t.date,
+      createdAt: t.createdAt,
     }));
     const position = this.positionService.calculate(
       simpleTxs,

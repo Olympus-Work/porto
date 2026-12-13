@@ -6,6 +6,8 @@ export interface SimpleTransaction {
   fee: number;
   side: 'buy' | 'sell' | 'deposit' | 'withdraw';
   date?: string;
+  /** Orders trades on the same date. Missing = not saved yet, so it goes last. */
+  createdAt?: Date | string;
 }
 
 export interface PositionSummary {
@@ -16,64 +18,87 @@ export interface PositionSummary {
   direction: 'long' | 'short';
 }
 
+/** The first trade that closes more than is held at that point in history. */
+export interface Oversell {
+  date?: string;
+  held: number;
+}
+
+const createdTime = (t: SimpleTransaction): number =>
+  t.createdAt ? new Date(t.createdAt).getTime() : Infinity;
+
+/** Oldest first: by date, then by creation time. */
+function historyOrder(a: SimpleTransaction, b: SimpleTransaction): number {
+  if (a.date && b.date && a.date !== b.date) {
+    return a.date.localeCompare(b.date);
+  }
+  const ta = createdTime(a);
+  const tb = createdTime(b);
+  return ta === tb ? 0 : ta < tb ? -1 : 1;
+}
+
 @Injectable()
 export class PositionService {
   calculate(
     transactions: SimpleTransaction[],
     direction: 'long' | 'short' = 'long',
   ): PositionSummary {
-    // Sort transactions oldest to newest by date if dates are available,
-    // otherwise preserve order (we assume it's sorted)
-    const sorted = [...transactions].sort((a, b) => {
-      if (a.date && b.date) {
-        return a.date.localeCompare(b.date);
-      }
-      return 0;
-    });
+    return this.replay(transactions, direction).summary;
+  }
+
+  /**
+   * The first trade (sell for long, buy-to-cover for short) that closes more
+   * than is held on its date, or null when the history never goes below zero.
+   */
+  findOversell(
+    transactions: SimpleTransaction[],
+    direction: 'long' | 'short' = 'long',
+  ): Oversell | null {
+    return this.replay(transactions, direction).oversell;
+  }
+
+  private replay(
+    transactions: SimpleTransaction[],
+    direction: 'long' | 'short',
+  ): { summary: PositionSummary; oversell: Oversell | null } {
+    const sorted = [...transactions].sort(historyOrder);
 
     let quantity = 0;
     let totalCost = 0;
     let realizedPnl = 0;
+    let oversell: Oversell | null = null;
 
     for (const tx of sorted) {
       const q = Number(tx.quantity);
       const p = Number(tx.price);
       const f = Number(tx.fee || 0);
+      const opens =
+        direction === 'short'
+          ? tx.side === 'sell'
+          : tx.side === 'buy' || tx.side === 'deposit';
+      const closes =
+        direction === 'short'
+          ? tx.side === 'buy'
+          : tx.side === 'sell' || tx.side === 'withdraw';
 
-      if (direction === 'short') {
-        // Short position: sell opens (adds qty), buy covers (removes qty)
-        if (tx.side === 'sell') {
-          // Sell to open — enter short position
-          totalCost += q * p + f;
-          quantity += q;
-        } else if (tx.side === 'buy') {
-          // Buy to cover — exit short position
-          const avgCost = quantity > 0 ? totalCost / quantity : 0;
-          realizedPnl += q * (avgCost - p) - f; // Profit when cover price < avg entry
-          totalCost -= avgCost * q;
-          quantity -= q;
-
-          if (quantity < 1e-9) {
-            quantity = 0;
-            totalCost = 0;
-          }
+      if (opens) {
+        totalCost += q * p + f;
+        quantity += q;
+      } else if (closes) {
+        if (!oversell && q > quantity + 1e-9) {
+          oversell = { date: tx.date, held: quantity };
         }
-      } else {
-        // Long position (original logic)
-        if (tx.side === 'buy' || tx.side === 'deposit') {
-          totalCost += q * p + f;
-          quantity += q;
-        } else if (tx.side === 'sell' || tx.side === 'withdraw') {
-          const avgCost = quantity > 0 ? totalCost / quantity : 0;
-          realizedPnl += q * (p - avgCost) - f;
-          totalCost -= avgCost * q;
-          quantity -= q;
+        const avgCost = quantity > 0 ? totalCost / quantity : 0;
+        // Long profits when selling above cost; short profits when covering below it.
+        realizedPnl +=
+          direction === 'short' ? q * (avgCost - p) - f : q * (p - avgCost) - f;
+        totalCost -= avgCost * q;
+        quantity -= q;
 
-          // Prevent floating point errors from leaving small quantities
-          if (quantity < 1e-9) {
-            quantity = 0;
-            totalCost = 0;
-          }
+        // Prevent floating point errors from leaving small quantities
+        if (quantity < 1e-9) {
+          quantity = 0;
+          totalCost = 0;
         }
       }
     }
@@ -81,11 +106,8 @@ export class PositionService {
     const avgCost = quantity > 0 ? totalCost / quantity : 0;
 
     return {
-      quantity,
-      avgCost,
-      totalCost,
-      realizedPnl,
-      direction,
+      summary: { quantity, avgCost, totalCost, realizedPnl, direction },
+      oversell,
     };
   }
 }
