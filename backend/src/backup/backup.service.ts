@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 
 import { Portfolio } from '../portfolios/entities/portfolio.entity';
 import { Asset } from '../assets/entities/asset.entity';
+import { COINGECKO_TO_BINANCE } from '../assets/coingecko-symbols';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { Liability } from '../liabilities/entities/liability.entity';
 import { LiabilityTransaction } from '../liabilities/entities/liability-transaction.entity';
@@ -279,10 +280,16 @@ export class BackupService {
       const assetRows = this.asArray(assets).map((item) => {
         const id = crypto.randomUUID();
         assetIdMap.set(this.takeOldId(item), id);
+        // Old backups may still hold CoinGecko ids, which no longer price.
+        const binance =
+          item.type === 'crypto' && typeof item.symbol === 'string'
+            ? COINGECKO_TO_BINANCE[item.symbol]
+            : undefined;
         return {
           ...this.stripIdentity(item, ['portfolio', 'transactions']),
           id,
           portfolioId: this.remapForeignKey(portfolioIdMap, item.portfolioId),
+          ...(binance ? { symbol: binance } : {}),
         };
       });
       if (assetRows.length > 0) {

@@ -371,6 +371,18 @@ describe('BackupService', () => {
       expect(history[0].netWorthThb).toBe(180); // last entry wins
     });
 
+    it('replaces CoinGecko ids from old backups with Binance symbols', async () => {
+      const data = legitBackup();
+      data.assets[0].symbol = 'bitcoin'; // crypto: mapped to the Binance symbol
+      data.assets[1].symbol = 'bitcoin'; // stock: its own symbol is left alone
+
+      await service.importData(ATTACKER, sealBackup(data), PASSWORD);
+
+      const byType = new Map(rowsFor(Asset).map((a) => [a.type, a]));
+      expect(byType.get('crypto').symbol).toBe('BTC');
+      expect(byType.get('us').symbol).toBe('bitcoin');
+    });
+
     it("clears only the caller's existing rows", async () => {
       await service.importData(ATTACKER, sealBackup(legitBackup()), PASSWORD);
 
