@@ -18,7 +18,7 @@ import {
   IsNumber,
   Min,
   IsUUID,
-  IsString,
+  Matches,
 } from 'class-validator';
 
 class CreateTransactionDto {
@@ -45,7 +45,10 @@ class CreateTransactionDto {
   fee?: number;
 
   @IsOptional()
-  @IsString()
+  // Zero-padded: the oversell check orders trades by comparing dates as text.
+  @Matches(/^(\d{4}-\d{2}-\d{2})?$/, {
+    message: 'วันที่ต้องอยู่ในรูปแบบ YYYY-MM-DD',
+  })
   date?: string;
 }
 
