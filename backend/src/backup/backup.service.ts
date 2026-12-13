@@ -282,7 +282,9 @@ export class BackupService {
         assetIdMap.set(this.takeOldId(item), id);
         // Old backups may still hold CoinGecko ids, which no longer price.
         const binance =
-          item.type === 'crypto' && typeof item.symbol === 'string'
+          item.type === 'crypto' &&
+          typeof item.symbol === 'string' &&
+          Object.hasOwn(COINGECKO_TO_BINANCE, item.symbol)
             ? COINGECKO_TO_BINANCE[item.symbol]
             : undefined;
         return {
