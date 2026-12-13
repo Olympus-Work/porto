@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { NetWorthService, bangkokDateKey } from './net-worth.service';
+import { NetWorthService } from './net-worth.service';
+import { bangkokDateKey } from '../common/bangkok-date';
 import { Asset } from '../assets/entities/asset.entity';
 import { Liability } from '../liabilities/entities/liability.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';

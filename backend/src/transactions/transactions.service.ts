@@ -13,7 +13,7 @@ import {
   SimpleTransaction,
   toSimpleTransaction,
 } from '../position/position.service';
-import { bangkokDateKey } from '../net-worth/net-worth.service';
+import { bangkokDateKey } from '../common/bangkok-date';
 
 @Injectable()
 export class TransactionsService {

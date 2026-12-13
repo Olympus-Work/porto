@@ -10,6 +10,7 @@ import {
   toSimpleTransaction,
 } from '../position/position.service';
 import { PricesService } from '../prices/prices.service';
+import { bangkokDateKey } from '../common/bangkok-date';
 import { computeSavingsRate, SavingsPeriod, SavingsRow } from './savings-rate';
 
 /** All amounts in THB (base currency); `fx` is THB per USD. */
@@ -20,13 +21,6 @@ export interface NetWorthSummary {
   todayPlThb: number;
   totalCostThb: number;
   fx: number;
-}
-
-// Snapshot days roll over at Bangkok midnight, matching the daily cron.
-export function bangkokDateKey(d: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(
-    d,
-  );
 }
 
 @Injectable()
