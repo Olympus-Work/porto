@@ -225,10 +225,12 @@ export class TransactionsService {
     if (!oversell || this.positionService.findOversell(before, direction)) {
       return;
     }
+    // 8 digits like the stored quantity; 0.1 + 0.2 would print 0.30000000000000004.
+    const held = Number(oversell.held.toFixed(8));
     throw new BadRequestException(
       direction === 'short'
-        ? `ไม่สามารถ cover เกินจำนวนที่ short อยู่ได้ (ณ วันที่ ${oversell.date} short อยู่ ${oversell.held} หน่วย)`
-        : `ไม่สามารถขายเกินจำนวนที่ถืออยู่ได้ (ณ วันที่ ${oversell.date} ถืออยู่ ${oversell.held} หน่วย)`,
+        ? `ไม่สามารถ cover เกินจำนวนที่ short อยู่ได้ (ณ วันที่ ${oversell.date} short อยู่ ${held} หน่วย)`
+        : `ไม่สามารถขายเกินจำนวนที่ถืออยู่ได้ (ณ วันที่ ${oversell.date} ถืออยู่ ${held} หน่วย)`,
     );
   }
 }
