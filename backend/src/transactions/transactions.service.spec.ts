@@ -249,6 +249,19 @@ describe('TransactionsService', () => {
       expect(result).toBeDefined();
     });
 
+    it('defaults an empty date to the Bangkok date, not the UTC date', async () => {
+      // 2026-03-01T18:30Z is already 2026-03-02 01:30 in Bangkok.
+      jest.useFakeTimers({ now: new Date('2026-03-01T18:30:00Z') });
+      try {
+        await service.create('user-1', 'asset-1', 'buy', 5, 100, 0, '');
+        expect(transactionRepo.create).toHaveBeenCalledWith(
+          expect.objectContaining({ date: '2026-03-02' }),
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('should reject a buy that covers more than a short asset holds', async () => {
       useAsset({
         id: 'asset-1',

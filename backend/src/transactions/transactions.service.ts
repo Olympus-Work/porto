@@ -13,6 +13,7 @@ import {
   SimpleTransaction,
   toSimpleTransaction,
 } from '../position/position.service';
+import { bangkokDateKey } from '../net-worth/net-worth.service';
 
 @Injectable()
 export class TransactionsService {
@@ -105,7 +106,7 @@ export class TransactionsService {
       quantity,
       price: asset.type === 'deposit' ? 1 : price,
       fee: asset.type === 'deposit' ? 0 : fee,
-      date: date || new Date().toISOString().slice(0, 10),
+      date: date || bangkokDateKey(),
     };
     await this.assertHistoryStaysValid(asset, null, row);
 
@@ -173,7 +174,7 @@ export class TransactionsService {
       quantity,
       price: asset.type === 'deposit' ? 1 : price,
       fee: asset.type === 'deposit' ? 0 : fee,
-      date: date || new Date().toISOString().slice(0, 10),
+      date: date || bangkokDateKey(),
     };
     await this.assertHistoryStaysValid(asset, id, {
       ...row,
