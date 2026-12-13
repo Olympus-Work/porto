@@ -5,7 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Liability } from './entities/liability.entity';
 import { LiabilityTransaction } from './entities/liability-transaction.entity';
 
@@ -17,6 +17,7 @@ export class LiabilitiesService {
     private liabilityRepo: Repository<Liability>,
     @InjectRepository(LiabilityTransaction)
     private liabilityTxRepo: Repository<LiabilityTransaction>,
+    private dataSource: DataSource,
   ) {}
 
   async findAll(userId: string): Promise<Liability[]> {
@@ -105,8 +106,11 @@ export class LiabilitiesService {
       amount,
       date,
     });
-    await this.liabilityTxRepo.save(tx);
-    const saved = await this.liabilityRepo.save(liability);
+    // One DB transaction: history and balance must never disagree.
+    const saved = await this.dataSource.transaction(async (manager) => {
+      await manager.save(tx);
+      return manager.save(liability);
+    });
     this.logger.log(`Liability adjusted id=${id} newAmount=${saved.amount}`);
     return saved;
   }

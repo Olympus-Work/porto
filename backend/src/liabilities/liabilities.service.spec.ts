@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { LiabilitiesService } from './liabilities.service';
 import { Liability } from './entities/liability.entity';
 import { LiabilityTransaction } from './entities/liability-transaction.entity';
@@ -16,11 +16,22 @@ const mockLiability = {
 describe('LiabilitiesService', () => {
   let service: LiabilitiesService;
   let repo: Repository<Liability>;
+  let txRepo: Repository<LiabilityTransaction>;
+  let managerSave: jest.Mock;
 
   beforeEach(async () => {
+    managerSave = jest.fn().mockImplementation((x) => Promise.resolve(x));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LiabilitiesService,
+        {
+          provide: DataSource,
+          useValue: {
+            transaction: jest
+              .fn()
+              .mockImplementation((cb) => cb({ save: managerSave })),
+          },
+        },
         {
           provide: getRepositoryToken(Liability),
           useValue: {
@@ -44,6 +55,9 @@ describe('LiabilitiesService', () => {
 
     service = module.get<LiabilitiesService>(LiabilitiesService);
     repo = module.get<Repository<Liability>>(getRepositoryToken(Liability));
+    txRepo = module.get<Repository<LiabilityTransaction>>(
+      getRepositoryToken(LiabilityTransaction),
+    );
   });
 
   it('should be defined', () => {
@@ -120,6 +134,33 @@ describe('LiabilitiesService', () => {
       );
       expect(result).toEqual(updatedLiability);
       expect(repo.save).toHaveBeenCalled();
+    });
+  });
+
+  describe('adjust', () => {
+    it('saves the payment and the new balance through one transaction manager', async () => {
+      const current = { ...mockLiability, amount: 500000 };
+      jest.spyOn(repo, 'findOne').mockResolvedValue(current as any);
+
+      const result = await service.adjust(
+        'uuid-1',
+        'user-1',
+        'pay',
+        50000,
+        '2026-01-01',
+      );
+
+      expect(managerSave).toHaveBeenCalledTimes(2);
+      expect(managerSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'pay',
+          amount: 50000,
+          liabilityId: 'uuid-1',
+        }),
+      );
+      expect(result.amount).toBe(450000);
+      expect(txRepo.save).not.toHaveBeenCalled();
+      expect(repo.save).not.toHaveBeenCalled();
     });
   });
 
