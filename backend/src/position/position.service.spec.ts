@@ -141,4 +141,64 @@ describe('PositionService', () => {
     expect(res.realizedPnl).toBeCloseTo(100, 2); // 5 * (100 - 80) = 100
     expect(res.direction).toBe('short');
   });
+
+  // --- History order and oversell ---
+
+  it('orders same-day trades by createdAt, not array order', () => {
+    const txs: SimpleTransaction[] = [
+      {
+        side: 'sell',
+        quantity: 5,
+        price: 100,
+        fee: 0,
+        date: '2026-01-01',
+        createdAt: new Date('2026-01-01T10:00:00Z'),
+      },
+      {
+        side: 'buy',
+        quantity: 10,
+        price: 100,
+        fee: 0,
+        date: '2026-01-01',
+        createdAt: new Date('2026-01-01T09:00:00Z'),
+      },
+    ];
+    expect(service.calculate(txs).quantity).toBeCloseTo(5, 8);
+    expect(service.findOversell(txs)).toBeNull();
+  });
+
+  it('flags a sell dated before the buy it closes', () => {
+    const txs: SimpleTransaction[] = [
+      { side: 'buy', quantity: 10, price: 100, fee: 0, date: '2026-02-01' },
+      { side: 'sell', quantity: 5, price: 100, fee: 0, date: '2026-01-15' },
+    ];
+    expect(service.findOversell(txs)).toEqual({ date: '2026-01-15', held: 0 });
+  });
+
+  it('puts an unsaved row last on its day', () => {
+    const txs: SimpleTransaction[] = [
+      { side: 'sell', quantity: 5, price: 100, fee: 0, date: '2026-01-01' },
+      {
+        side: 'buy',
+        quantity: 10,
+        price: 100,
+        fee: 0,
+        date: '2026-01-01',
+        createdAt: new Date('2026-01-01T09:00:00Z'),
+      },
+    ];
+    expect(service.findOversell(txs)).toBeNull();
+    expect(service.calculate(txs).quantity).toBeCloseTo(5, 8);
+  });
+
+  it('flags a cover larger than the short holding', () => {
+    const txs: SimpleTransaction[] = [
+      { side: 'sell', quantity: 3, price: 100, fee: 0, date: '2026-01-01' },
+      { side: 'buy', quantity: 5, price: 100, fee: 0, date: '2026-02-01' },
+    ];
+    expect(service.findOversell(txs, 'short')).toEqual({
+      date: '2026-02-01',
+      held: 3,
+    });
+  });
 });
