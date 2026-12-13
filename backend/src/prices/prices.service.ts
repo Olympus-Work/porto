@@ -90,7 +90,7 @@ export class PricesService {
     });
   }
 
-  /** Always returns both usd and thb (with their 24h change) per symbol. */
+  /** usd (with 24h change) per symbol; thb too when an FX rate is available. */
   async getCryptoPrices(ids: string[]): Promise<CryptoPrices> {
     const cacheKey = `crypto_${[...ids].sort().join(',')}`;
     const cached = this.getCached<CryptoPrices>(cacheKey);
@@ -453,7 +453,9 @@ export class PricesService {
         if (val) {
           const q = (asset.currency || 'THB').toLowerCase(); // 'thb' | 'usd'
           // thb is missing without an FX rate: use the fallback below.
-          if (val[q] === undefined) throw new Error(`no  price`);
+          if (val[q] === undefined) {
+            throw new Error(`no ${q} price (FX rate unavailable)`);
+          }
           return {
             price: Number(val[q] || 0),
             change24h: Number(val[`${q}_24h_change`] || 0),

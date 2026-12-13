@@ -168,7 +168,7 @@ DELETE /api/api-tokens/:id                 # revoke
 
 POST  /api/mcp                             # MCP endpoint (API token or JWT)
 
-GET   /api/prices/crypto?ids=BTC,ETH         # Binance symbols; usd + thb
+GET   /api/prices/crypto?ids=BTC,ETH         # Binance symbols; usd, + thb with FX
 GET   /api/prices/crypto/:coinId/history?days=30
 GET   /api/prices/stock/:symbol
 GET   /api/prices/stock/:symbol/history?range=1M
