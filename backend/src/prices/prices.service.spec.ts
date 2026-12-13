@@ -7,12 +7,12 @@ import { HttpException } from '@nestjs/common';
  * without a handler rejects loudly rather than reaching the real Binance/Yahoo
  * endpoints, so a stale mock shows up as a failure instead of a network call.
  */
-type FetchHandlers = Record<string, () => any>;
+type FetchHandlers = Record<string, (url: string) => any>;
 
 function mockFetch(handlers: FetchHandlers) {
   return jest.spyOn(global, 'fetch').mockImplementation(((url: string) => {
     for (const [fragment, respond] of Object.entries(handlers)) {
-      if (url.includes(fragment)) return Promise.resolve(respond());
+      if (url.includes(fragment)) return Promise.resolve(respond(url));
     }
     return Promise.reject(new Error(`unmocked fetch: ${url}`));
   }) as any);
@@ -400,13 +400,72 @@ describe('PricesService', () => {
     it('should drop the crumb and cookie when the crumb request fails', async () => {
       (service as any).yahooCrumb = 'OLD';
       (service as any).yahooCookie = 'OLD_COOKIE';
-      mockFetch(ALL_UPSTREAM_DOWN); // direct + crumb queries both fail
+      // 401 on the request that carries the crumb means the credentials are
+      // stale (the plain direct request still fails with a 500).
+      mockFetch({
+        'crumb=': () => ({ ok: false, status: 401 }),
+        [YAHOO_CHART]: () => ({ ok: false, status: 500 }),
+      });
 
       await expect(service.getStockPrice('AAPL')).rejects.toThrow(
         HttpException,
       );
       expect((service as any).yahooCrumb).toBeNull();
       expect((service as any).yahooCookie).toBeNull();
+    });
+
+    it('should keep the crumb when the crumb request fails with a non-auth error', async () => {
+      (service as any).yahooCrumb = 'GOOD';
+      // A 404 (e.g. bad symbol) is not an auth failure — the crumb survives.
+      mockFetch({
+        'crumb=': () => ({ ok: false, status: 404 }),
+        [YAHOO_CHART]: () => ({ ok: false, status: 500 }),
+      });
+
+      await expect(service.getStockPrice('AAPL')).rejects.toThrow(
+        HttpException,
+      );
+      expect((service as any).yahooCrumb).toBe('GOOD');
+    });
+
+    it('should share one crumb refresh between parallel callers', async () => {
+      let crumbFetches = 0;
+      const chart = (price: number) => ({
+        ok: true,
+        json: jest.fn().mockResolvedValue({
+          chart: {
+            result: [
+              {
+                meta: {
+                  regularMarketPrice: price,
+                  chartPreviousClose: price,
+                },
+              },
+            ],
+          },
+        }),
+      });
+      mockFetch({
+        'fc.yahoo.com': () => ({
+          ok: true,
+          headers: { get: () => 'COOKIE=1; path=/' },
+        }),
+        getcrumb: () => {
+          crumbFetches++;
+          return { ok: true, text: jest.fn().mockResolvedValue('C1') };
+        },
+        'crumb=C1': (url: string) =>
+          chart(url.includes('chart/AAPL') ? 180 : 400),
+        [YAHOO_CHART]: () => ({ ok: false, status: 401 }), // direct fails
+      });
+
+      const [aapl, msft] = await Promise.all([
+        service.getStockPrice('AAPL'),
+        service.getStockPrice('MSFT'),
+      ]);
+      expect(crumbFetches).toBe(1);
+      expect(aapl.price).toBe(180);
+      expect(msft.price).toBe(400);
     });
   });
 });

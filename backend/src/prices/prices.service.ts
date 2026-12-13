@@ -63,7 +63,7 @@ export class PricesService {
   private inFlightRequests = new Map<string, Promise<unknown>>();
   private yahooCookie: string | null = null;
   private yahooCrumb: string | null = null;
-  private isFetchingCrumb = false;
+  private crumbRefresh: Promise<void> | null = null;
 
   private getCached<T>(key: string): T | null {
     const entry = this.cache.get(key);
@@ -505,8 +505,12 @@ export class PricesService {
 
     // Try Crumb Fetch if we get unauthorized or failed
     try {
-      if (!this.yahooCrumb && !this.isFetchingCrumb) {
-        await this.refreshYahooCredentials();
+      if (!this.yahooCrumb) {
+        // Parallel callers share one refresh, so they all retry with its crumb.
+        this.crumbRefresh ??= this.refreshYahooCredentials().finally(() => {
+          this.crumbRefresh = null;
+        });
+        await this.crumbRefresh;
       }
 
       if (this.yahooCrumb) {
@@ -520,9 +524,13 @@ export class PricesService {
         if (result) return result;
       }
     } catch (e) {
-      // The crumb or cookie may have expired: drop them so the next call fetches new ones.
-      this.yahooCrumb = null;
-      this.yahooCookie = null;
+      // 401/403 means the crumb or cookie expired: drop them so the next call
+      // fetches new ones. Other errors (e.g. 404 for a bad symbol) keep them.
+      const status = (e as { status?: number }).status;
+      if (status === 401 || status === 403) {
+        this.yahooCrumb = null;
+        this.yahooCookie = null;
+      }
       this.logger.error(
         `Yahoo Finance query with crumb failed for ${symbol}: ${errorMessage(e)}`,
       );
@@ -554,13 +562,17 @@ export class PricesService {
 
     const response = await fetch(url, { headers });
     if (!response.ok) {
-      throw new Error(`Yahoo Finance status ${response.status}`);
+      throw Object.assign(
+        new Error(`Yahoo Finance status ${response.status}`),
+        {
+          status: response.status,
+        },
+      );
     }
     return (await response.json()) as YahooChart;
   }
 
   private async refreshYahooCredentials() {
-    this.isFetchingCrumb = true;
     try {
       // 1. Visit Yahoo to get cookies
       const fcResponse = await fetch('https://fc.yahoo.com', {
@@ -596,8 +608,6 @@ export class PricesService {
       }
     } catch (e) {
       this.logger.error(`Failed to get Yahoo crumb: ${errorMessage(e)}`);
-    } finally {
-      this.isFetchingCrumb = false;
     }
   }
 }
