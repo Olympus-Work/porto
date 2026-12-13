@@ -1,6 +1,8 @@
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { json } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 
 /**
@@ -13,8 +15,19 @@ export function configureApp(app: NestExpressApplication): void {
   // Behind Railway's proxy — needed so rate limiting sees the real client IP
   app.set('trust proxy', 1);
 
-  // Backup import sends the whole encrypted file as base64 JSON; the 100kb default rejects real backups.
-  app.useBodyParser('json', { limit: '20mb' });
+  // Backup import sends the whole encrypted file as base64 JSON, so the 100kb
+  // default rejects real backups. Raise it for that route only: every other
+  // route, including the public auth ones, keeps 100kb. Registered before
+  // Nest's own parser, which then skips the already-read body.
+  // The wrapper's name matters: Nest skips its global JSON parser if any
+  // middleware named `jsonParser` (express.json's name) is already mounted.
+  const largeJson = json({ limit: '20mb' });
+  app.use(
+    '/api/backup/import',
+    function backupImportJson(req: Request, res: Response, next: NextFunction) {
+      largeJson(req, res, next);
+    },
+  );
 
   // Security headers. CSP allows only self + Google Fonts (Anuphan);
   // 'unsafe-inline' styles are required by the SPA's inline style attributes

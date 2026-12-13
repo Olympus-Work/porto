@@ -127,4 +127,29 @@ describe('Backup import body limit (e2e)', () => {
       .send({ password: 'wrong-password-1', data: backupData })
       .expect(400);
   });
+
+  it('keeps the 100kb limit on every other route', async () => {
+    await request(server)
+      .post('/api/auth/login')
+      .send({ email: 'x@e2e.test', pass: 'x'.repeat(200_000) })
+      .expect(413);
+  });
+
+  it('rejects a transaction date that is not zero-padded', async () => {
+    const assets = await request(server)
+      .get('/api/assets')
+      .set('Authorization', `Bearer ${jwt}`)
+      .expect(200);
+    const assetId = (assets.body as AssetBody[])[0].id;
+    await request(server)
+      .post('/api/transactions')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ assetId, side: 'deposit', quantity: 1, date: '2026-1-5' })
+      .expect(400);
+    await request(server)
+      .post('/api/transactions')
+      .set('Authorization', `Bearer ${jwt}`)
+      .send({ assetId, side: 'deposit', quantity: 1, date: '2026-01-05' })
+      .expect(201);
+  });
 });
