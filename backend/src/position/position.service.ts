@@ -24,6 +24,25 @@ export interface Oversell {
   held: number;
 }
 
+/** Shapes a stored transaction row for the position math. */
+export function toSimpleTransaction(t: {
+  quantity: number;
+  price: number;
+  fee: number;
+  side: SimpleTransaction['side'];
+  date: string;
+  createdAt: Date;
+}): SimpleTransaction {
+  return {
+    quantity: Number(t.quantity),
+    price: Number(t.price),
+    fee: Number(t.fee),
+    side: t.side,
+    date: t.date,
+    createdAt: t.createdAt,
+  };
+}
+
 const createdTime = (t: SimpleTransaction): number =>
   t.createdAt ? new Date(t.createdAt).getTime() : Infinity;
 

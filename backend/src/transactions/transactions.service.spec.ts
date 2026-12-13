@@ -314,6 +314,54 @@ describe('TransactionsService', () => {
         ),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it("should reject moving a buy to another asset when the old asset's later sell needs it", async () => {
+      const buy = row({
+        id: 'tx-buy',
+        side: 'buy',
+        quantity: 10,
+        price: 100,
+        fee: 0,
+        date: '2026-01-01',
+        createdAt: new Date('2026-01-01T09:00:00Z'),
+        asset: mockTransaction.asset,
+      });
+      useTx(buy);
+      useAsset({
+        id: 'asset-2',
+        type: 'us',
+        direction: 'long',
+        portfolio: { id: 'port-1', userId: 'user-1' },
+      });
+      jest.spyOn(transactionRepo, 'find').mockImplementation((({
+        where,
+      }: any) =>
+        where.assetId === 'asset-1'
+          ? [
+              buy,
+              row({
+                id: 'tx-sell',
+                side: 'sell',
+                quantity: 5,
+                date: '2026-02-01',
+              }),
+            ]
+          : []) as any);
+
+      await expect(
+        service.update(
+          'tx-buy',
+          'user-1',
+          'asset-2',
+          'buy',
+          10,
+          100,
+          0,
+          '2026-01-01',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(transactionRepo.save).not.toHaveBeenCalled();
+    });
   });
 
   describe('remove', () => {

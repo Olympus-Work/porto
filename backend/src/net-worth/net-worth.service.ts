@@ -5,7 +5,10 @@ import { Asset } from '../assets/entities/asset.entity';
 import { Liability } from '../liabilities/entities/liability.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { NetWorthHistory } from './entities/net-worth-history.entity';
-import { PositionService } from '../position/position.service';
+import {
+  PositionService,
+  toSimpleTransaction,
+} from '../position/position.service';
 import { PricesService } from '../prices/prices.service';
 import { errorMessage } from '../common/error-message';
 import { computeSavingsRate, SavingsPeriod, SavingsRow } from './savings-rate';
@@ -69,14 +72,7 @@ export class NetWorthService {
 
     for (const asset of assets) {
       // Calculate position
-      const simpleTxs = asset.transactions.map((t) => ({
-        quantity: Number(t.quantity),
-        price: Number(t.price),
-        fee: Number(t.fee),
-        side: t.side,
-        date: t.date,
-        createdAt: t.createdAt,
-      }));
+      const simpleTxs = asset.transactions.map(toSimpleTransaction);
       const position = this.positionService.calculate(
         simpleTxs,
         asset.direction || 'long',

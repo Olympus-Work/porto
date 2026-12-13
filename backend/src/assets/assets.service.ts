@@ -10,7 +10,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 import { Asset } from './entities/asset.entity';
 import { Portfolio } from '../portfolios/entities/portfolio.entity';
-import { PositionService, PositionSummary } from '../position/position.service';
+import {
+  PositionService,
+  PositionSummary,
+  toSimpleTransaction,
+} from '../position/position.service';
 import { PricesService } from '../prices/prices.service';
 
 /** Asset row plus live price and computed position, as served by the API. */
@@ -106,14 +110,7 @@ export class AssetsService implements OnModuleInit {
 
     const enriched: EnrichedAsset[] = [];
     for (const asset of assets) {
-      const simpleTxs = (asset.transactions || []).map((t) => ({
-        quantity: Number(t.quantity),
-        price: Number(t.price),
-        fee: Number(t.fee),
-        side: t.side,
-        date: t.date,
-        createdAt: t.createdAt,
-      }));
+      const simpleTxs = (asset.transactions || []).map(toSimpleTransaction);
       const position = this.positionService.calculate(
         simpleTxs,
         asset.direction || 'long',
@@ -198,14 +195,7 @@ export class AssetsService implements OnModuleInit {
       throw new NotFoundException('ไม่พบสินทรัพย์นี้');
     }
 
-    const simpleTxs = (asset.transactions || []).map((t) => ({
-      quantity: Number(t.quantity),
-      price: Number(t.price),
-      fee: Number(t.fee),
-      side: t.side,
-      date: t.date,
-      createdAt: t.createdAt,
-    }));
+    const simpleTxs = (asset.transactions || []).map(toSimpleTransaction);
     const position = this.positionService.calculate(
       simpleTxs,
       asset.direction || 'long',
