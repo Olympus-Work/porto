@@ -10,7 +10,6 @@ import {
   toSimpleTransaction,
 } from '../position/position.service';
 import { PricesService } from '../prices/prices.service';
-import { errorMessage } from '../common/error-message';
 import { computeSavingsRate, SavingsPeriod, SavingsRow } from './savings-rate';
 
 /** All amounts in THB (base currency); `fx` is THB per USD. */
@@ -70,59 +69,25 @@ export class NetWorthService {
     let totalCostThb = 0;
     let todayPlThb = 0;
 
-    for (const asset of assets) {
-      // Calculate position
-      const simpleTxs = asset.transactions.map(toSimpleTransaction);
-      const position = this.positionService.calculate(
-        simpleTxs,
-        asset.direction || 'long',
-      );
+    // Held assets only; their prices are fetched in parallel.
+    const held = assets
+      .map((asset) => ({
+        asset,
+        position: this.positionService.calculate(
+          asset.transactions.map(toSimpleTransaction),
+          asset.direction || 'long',
+        ),
+      }))
+      .filter(({ position }) => position.quantity > 0);
+    const quotes = await Promise.all(
+      held.map(({ asset, position }) =>
+        this.pricesService.quoteFor(asset, position.avgCost),
+      ),
+    );
 
-      if (position.quantity <= 0) continue;
-
-      // Determine price
-      let price = 0;
-      let chg24h = 0;
-
-      if (asset.type === 'deposit') {
-        price = 1;
-      } else if (asset.type === 'fund') {
-        price = Number(asset.manualPrice || 0);
-      } else {
-        // Fetch live price
-        try {
-          if (asset.type === 'crypto' && asset.symbol) {
-            const data = await this.pricesService.getCryptoPrices(
-              [asset.symbol],
-              ['thb', 'usd'],
-            );
-            const val = data?.[asset.symbol];
-            if (val) {
-              // Pick the price in the asset's native currency so the fx multiplier below converts correctly.
-              const q = (asset.currency || 'THB').toLowerCase(); // 'thb' | 'usd'
-              price = Number(val[q] || 0);
-              chg24h = Number(val[`${q}_24h_change`] || 0);
-            }
-          } else if (
-            (asset.type === 'th' || asset.type === 'us') &&
-            asset.yahooSymbol
-          ) {
-            const data = await this.pricesService.getStockPrice(
-              asset.yahooSymbol,
-            );
-            if (data) {
-              price = Number(data.price || 0);
-              chg24h = Number(data.chg || 0);
-            }
-          }
-        } catch (e) {
-          // Fallback to manualPrice or position avg cost
-          price = Number(asset.manualPrice || position.avgCost || 0);
-          this.logger.warn(
-            `Failed to fetch price for asset ${asset.symbol}: ${errorMessage(e)}`,
-          );
-        }
-      }
+    for (const [i, { asset, position }] of held.entries()) {
+      // Native currency, so the fx multiplier below converts correctly.
+      const { price, change24h: chg24h } = quotes[i];
 
       // Convert to THB
       // Yahoo prices for US stocks are in USD. Crypto simple price query 'thb' is already in THB.
@@ -220,28 +185,19 @@ export class NetWorthService {
     const summary = await this.getSummary(userId);
     const todayStr = bangkokDateKey();
 
-    let history = await this.netWorthHistoryRepo.findOne({
-      where: { userId, date: todayStr },
-    });
-
-    if (history) {
-      this.logger.log(`Updating existing snapshot for date=${todayStr}`);
-      history.totalAssetsThb = summary.totalAssetsThb;
-      history.totalLiabilitiesThb = summary.totalLiabilitiesThb;
-      history.netWorthThb = summary.netWorthThb;
-      history.fxRate = summary.fx;
-    } else {
-      this.logger.log(`Creating new snapshot for date=${todayStr}`);
-      history = this.netWorthHistoryRepo.create({
+    // One statement, so a Refresh that lands with the midnight cron (or a
+    // second tab) updates the row instead of hitting the unique (userId, date).
+    await this.netWorthHistoryRepo.upsert(
+      {
         userId,
         date: todayStr,
         totalAssetsThb: summary.totalAssetsThb,
         totalLiabilitiesThb: summary.totalLiabilitiesThb,
         netWorthThb: summary.netWorthThb,
         fxRate: summary.fx,
-      });
-    }
-
-    return this.netWorthHistoryRepo.save(history);
+      },
+      ['userId', 'date'],
+    );
+    return this.netWorthHistoryRepo.findOneByOrFail({ userId, date: todayStr });
   }
 }

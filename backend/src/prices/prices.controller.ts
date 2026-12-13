@@ -24,21 +24,14 @@ export class PricesController {
 
   @AllowApiToken()
   @Get('crypto')
-  async getCrypto(
-    @Query('ids') ids: string,
-    @Query('vs_currencies') vsCurrencies: string,
-  ) {
-    if (!ids || !vsCurrencies) {
-      throw new HttpException(
-        'Missing ids or vs_currencies parameters',
-        HttpStatus.BAD_REQUEST,
-      );
+  // Always answers in usd and thb; an old `vs_currencies` param is ignored.
+  async getCrypto(@Query('ids') ids: string) {
+    if (!ids) {
+      throw new HttpException('Missing ids parameter', HttpStatus.BAD_REQUEST);
     }
     const idsList = ids.split(',');
-    const currenciesList = vsCurrencies.split(',');
     idsList.forEach((id) => assertValidSymbol(id, 'crypto id'));
-    currenciesList.forEach((c) => assertValidSymbol(c, 'currency'));
-    return this.pricesService.getCryptoPrices(idsList, currenciesList);
+    return this.pricesService.getCryptoPrices(idsList);
   }
 
   @AllowApiToken()

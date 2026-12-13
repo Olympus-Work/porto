@@ -1,5 +1,6 @@
 import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { errorMessage } from '../common/error-message';
+import type { Asset } from '../assets/entities/asset.entity';
 
 interface CacheEntry {
   data: unknown;
@@ -88,11 +89,9 @@ export class PricesService {
     });
   }
 
-  async getCryptoPrices(
-    ids: string[],
-    vsCurrencies: string[],
-  ): Promise<CryptoPrices> {
-    const cacheKey = `crypto_${ids.sort().join(',')}_${vsCurrencies.sort().join(',')}`;
+  /** Always returns both usd and thb (with their 24h change) per symbol. */
+  async getCryptoPrices(ids: string[]): Promise<CryptoPrices> {
+    const cacheKey = `crypto_${[...ids].sort().join(',')}`;
     const cached = this.getCached<CryptoPrices>(cacheKey);
     if (cached) return cached;
 
@@ -437,11 +436,56 @@ export class PricesService {
         return fx;
       }
     } catch (e) {
-      this.logger.warn(
-        `Failed to derive live FX rate, using fallback 35.84: ${errorMessage(e)}`,
-      );
+      this.logger.warn(`Failed to derive live FX rate: ${errorMessage(e)}`);
     }
-    return 35.84; // Fallback FX rate
+    // No made-up fallback rate: a guessed rate would be stored in snapshots.
+    // getStockPrice already serves a stale rate when it has one.
+    throw new HttpException('Failed to fetch FX rate', HttpStatus.BAD_GATEWAY);
+  }
+
+  /**
+   * Current price and 24h change (%) of an asset, in its native currency.
+   * Deposits are 1, funds use their manual NAV. When the live source fails,
+   * falls back to the manual price, then to the average cost.
+   */
+  async quoteFor(
+    asset: Pick<
+      Asset,
+      'type' | 'symbol' | 'currency' | 'yahooSymbol' | 'manualPrice'
+    >,
+    avgCost: number,
+  ): Promise<{ price: number; change24h: number }> {
+    if (asset.type === 'deposit') return { price: 1, change24h: 0 };
+    if (asset.type === 'fund') {
+      return { price: Number(asset.manualPrice || 0), change24h: 0 };
+    }
+    try {
+      if (asset.type === 'crypto' && asset.symbol) {
+        const val = (await this.getCryptoPrices([asset.symbol]))[asset.symbol];
+        if (val) {
+          const q = (asset.currency || 'THB').toLowerCase(); // 'thb' | 'usd'
+          return {
+            price: Number(val[q] || 0),
+            change24h: Number(val[`${q}_24h_change`] || 0),
+          };
+        }
+      } else if (
+        (asset.type === 'th' || asset.type === 'us') &&
+        asset.yahooSymbol
+      ) {
+        const data = await this.getStockPrice(asset.yahooSymbol);
+        return {
+          price: Number(data.price || 0),
+          change24h: Number(data.chg || 0),
+        };
+      }
+    } catch (e) {
+      this.logger.warn(
+        `Failed to fetch price for asset ${asset.symbol}: ${errorMessage(e)}`,
+      );
+      return { price: Number(asset.manualPrice || avgCost || 0), change24h: 0 };
+    }
+    return { price: 0, change24h: 0 };
   }
 
   private async fetchYahooChart(
@@ -476,6 +520,9 @@ export class PricesService {
         if (result) return result;
       }
     } catch (e) {
+      // The crumb or cookie may have expired: drop them so the next call fetches new ones.
+      this.yahooCrumb = null;
+      this.yahooCookie = null;
       this.logger.error(
         `Yahoo Finance query with crumb failed for ${symbol}: ${errorMessage(e)}`,
       );
