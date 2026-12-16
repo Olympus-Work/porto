@@ -287,7 +287,7 @@ const AssetModalForm: React.FC = () => {
               <option value="crypto">{language === 'th' ? 'Crypto (ราคาจาก CoinGecko)' : 'Crypto (Price from CoinGecko)'}</option>
               <option value="th">{language === 'th' ? 'หุ้นไทย (ราคาจาก Yahoo — .BK)' : 'Thai Stocks (Price from Yahoo — .BK)'}</option>
               <option value="us">{language === 'th' ? 'หุ้น / ETF สหรัฐ (ราคาจาก Yahoo)' : 'US Stocks / ETFs (Price from Yahoo)'}</option>
-              <option value="fund">{language === 'th' ? 'กองทุนรวม (กรอก NAV เอง)' : 'Mutual Funds (Enter NAV manually)'}</option>
+              <option value="fund">{language === 'th' ? 'กองทุนรวม (NAV อัตโนมัติ)' : 'Mutual Funds (auto NAV)'}</option>
               <option value="deposit">{language === 'th' ? 'เงินฝาก / เงินสด' : 'Cash / Deposits'}</option>
             </select>
           </div>
@@ -419,6 +419,7 @@ const AssetModalForm: React.FC = () => {
                 className="w-full py-[10px] px-[14px] rounded-[12px] border border-inputBorder bg-white text-[14px] text-dark focus:outline-hidden focus:border-terracotta transition-colors shadow-xs"
                 id="input-asset-nav"
               />
+              <p className="text-[11.5px] text-muted mt-[6px]">{language === 'th' ? 'ดึง NAV จาก Finnomena ตามชื่อย่อกองทุน ค่านี้ใช้เมื่อดึงไม่ได้' : 'NAV is fetched from Finnomena by fund code; this value is used when that fails.'}</p>
             </div>
           )}
 

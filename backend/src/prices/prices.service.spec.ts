@@ -307,7 +307,9 @@ describe('PricesService', () => {
 
   describe('getFxRate', () => {
     it('should successfully get fx rate', async () => {
-      jest.spyOn(service, 'getStockPrice').mockResolvedValue({ price: FX });
+      jest
+        .spyOn(service, 'getStockPrice')
+        .mockResolvedValue({ price: FX, chg: 0 });
 
       const rate = await service.getFxRate();
       expect(rate).toBe(FX);
@@ -351,12 +353,48 @@ describe('PricesService', () => {
       expect(q).toEqual({ price: 1, change24h: 0 });
     });
 
-    it('should use the manual price for funds', async () => {
+    it('should fall back to the manual price when the fund NAV fails', async () => {
+      jest.spyOn(service, 'getFundNav').mockRejectedValue(new Error('down'));
+
       const q = await service.quoteFor(
-        asset({ type: 'fund', manualPrice: 12.5 }),
+        asset({
+          type: 'fund',
+          symbol: 'KFK70',
+          currency: 'THB',
+          manualPrice: 12.5,
+        }),
         999,
       );
       expect(q).toEqual({ price: 12.5, change24h: 0 });
+    });
+
+    it('should use the Finnomena NAV for THB funds', async () => {
+      const spy = jest
+        .spyOn(service, 'getFundNav')
+        .mockResolvedValue({ nav: 10.5, change: 1.2 });
+
+      const q = await service.quoteFor(
+        asset({ type: 'fund', symbol: 'KFK70', currency: 'THB' }),
+        9,
+      );
+      expect(q).toEqual({ price: 10.5, change24h: 1.2 });
+      expect(spy).toHaveBeenCalledWith('KFK70');
+    });
+
+    it('should keep the manual price for USD funds', async () => {
+      const spy = jest.spyOn(service, 'getFundNav');
+
+      const q = await service.quoteFor(
+        asset({
+          type: 'fund',
+          symbol: 'ABCUSD',
+          currency: 'USD',
+          manualPrice: 3,
+        }),
+        999,
+      );
+      expect(q).toEqual({ price: 3, change24h: 0 });
+      expect(spy).not.toHaveBeenCalled();
     });
 
     it('should pick the crypto quote in the native currency', async () => {
@@ -442,6 +480,54 @@ describe('PricesService', () => {
           40,
         ),
       ).toEqual({ price: 40, change24h: 0 });
+    });
+  });
+
+  describe('getFundNav', () => {
+    // `nav/q` must be listed before `v2/public/funds` — the NAV URL contains
+    // the list URL as a prefix and mockFetch takes the first match.
+    const FINNOMENA_NAV = 'nav/q';
+    const FINNOMENA_FUNDS = 'v2/public/funds';
+
+    it('should resolve nav and change from the last two NAV points', async () => {
+      mockFetch({
+        [FINNOMENA_NAV]: () => ({
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            status: true,
+            data: {
+              fund_id: 'F000000QSX',
+              navs: [{ value: 10 }, { value: 10.5 }],
+            },
+          }),
+        }),
+        [FINNOMENA_FUNDS]: () => ({
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            status: true,
+            data: [{ fund_id: 'F000000QSX', short_code: 'KFK70' }],
+          }),
+        }),
+      });
+
+      const result = await service.getFundNav('kfk70');
+      expect(result).toEqual({ nav: 10.5, change: 5 });
+    });
+
+    it('should reject when the symbol is not in the fund list', async () => {
+      mockFetch({
+        [FINNOMENA_FUNDS]: () => ({
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            status: true,
+            data: [{ fund_id: 'F000000QSX', short_code: 'OTHER' }],
+          }),
+        }),
+      });
+
+      await expect(service.getFundNav('KFK70')).rejects.toThrow(
+        'fund KFK70 not found on Finnomena',
+      );
     });
   });
 
