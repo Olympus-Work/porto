@@ -42,6 +42,18 @@ interface BinanceTicker {
 /** Binance kline row: [openTime, open, high, low, close, ...]. */
 type BinanceKline = [number, string, string, string, string, ...unknown[]];
 
+/** Finnomena public fund list — only the fields we read. */
+interface FinnomenaFundList {
+  status?: boolean;
+  data?: { fund_id: string; short_code: string }[];
+}
+
+/** Finnomena NAV response — navs are oldest→newest. */
+interface FinnomenaNavResponse {
+  status?: boolean;
+  data?: { navs?: { value: number }[] };
+}
+
 /** Yahoo v8 chart response — only the fields we read. */
 interface YahooChart {
   chart?: {
@@ -350,6 +362,107 @@ export class PricesService {
     return requestPromise;
   }
 
+  /** short_code (uppercased) → fund_id, from the ~7500-entry Finnomena list. */
+  private async getFundIdMap(): Promise<Map<string, string>> {
+    const cacheKey = 'fund_ids';
+    const cached = this.getCached<Map<string, string>>(cacheKey);
+    if (cached) return cached;
+
+    const inFlight = this.getInFlight<Map<string, string>>(cacheKey);
+    if (inFlight) return inFlight;
+
+    const requestPromise = (async () => {
+      try {
+        const response = await fetch(
+          'https://www.finnomena.com/fn3/api/fund/v2/public/funds',
+          { headers: { 'User-Agent': 'Mozilla/5.0' } },
+        );
+        if (!response.ok) {
+          throw new Error(`Finnomena funds status ${response.status}`);
+        }
+        const body = (await response.json()) as FinnomenaFundList;
+        if (
+          body.status !== true ||
+          !Array.isArray(body.data) ||
+          body.data.length === 0
+        ) {
+          throw new Error('Finnomena funds list unavailable');
+        }
+        const map = new Map(
+          body.data.map((f) => [f.short_code.toUpperCase(), f.fund_id]),
+        );
+        this.setCached(cacheKey, map, 86400000); // 24h — the list rarely changes
+        return map;
+      } finally {
+        this.inFlightRequests.delete(cacheKey);
+      }
+    })();
+
+    this.inFlightRequests.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+
+  /** Latest NAV of a Thai mutual fund and its % change vs the prior NAV. */
+  async getFundNav(symbol: string): Promise<{ nav: number; change: number }> {
+    const key = symbol.trim().toUpperCase();
+    const cacheKey = `fund_nav_${key}`;
+    const cached = this.getCached<{ nav: number; change: number }>(cacheKey);
+    if (cached) return cached;
+
+    const inFlight = this.getInFlight<{ nav: number; change: number }>(
+      cacheKey,
+    );
+    if (inFlight) return inFlight;
+
+    const requestPromise = (async () => {
+      this.logger.log(`Fetching fund NAV from Finnomena for symbol=${symbol}`);
+      try {
+        const fundId = (await this.getFundIdMap()).get(key);
+        if (!fundId) throw new Error(`fund ${symbol} not found on Finnomena`);
+
+        const url = `https://www.finnomena.com/fn3/api/fund/v2/public/funds/${encodeURIComponent(fundId)}/nav/q?range=1W`;
+        const response = await fetch(url, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+        });
+        if (!response.ok) {
+          throw new Error(`Finnomena NAV status ${response.status}`);
+        }
+        const body = (await response.json()) as FinnomenaNavResponse;
+        if (body.status !== true) {
+          throw new Error(`Finnomena NAV rejected for ${symbol}`);
+        }
+        const navs = body.data?.navs ?? [];
+        if (navs.length === 0) throw new Error(`no NAV data for ${symbol}`);
+        const nav = Number(navs[navs.length - 1].value);
+        if (!Number.isFinite(nav) || nav <= 0) {
+          throw new Error(`invalid NAV for ${symbol}`);
+        }
+        const prev = navs.length > 1 ? Number(navs[navs.length - 2].value) : 0;
+        const result = {
+          nav,
+          change: prev > 0 ? ((nav - prev) / prev) * 100 : 0,
+        };
+        this.setCached(cacheKey, result, 3600000); // 1h cache
+        return result;
+      } catch (e) {
+        this.logger.error(`Error fetching fund NAV: ${errorMessage(e)}`);
+        const stale = this.getStale<{ nav: number; change: number }>(cacheKey);
+        if (stale) {
+          this.logger.warn(
+            `Returning stale cache as fallback for fund NAV symbol=${symbol}`,
+          );
+          return stale;
+        }
+        throw e;
+      } finally {
+        this.inFlightRequests.delete(cacheKey);
+      }
+    })();
+
+    this.inFlightRequests.set(cacheKey, requestPromise);
+    return requestPromise;
+  }
+
   async getStockHistory(
     symbol: string,
     range: string,
@@ -433,8 +546,9 @@ export class PricesService {
 
   /**
    * Current price and 24h change (%) of an asset, in its native currency.
-   * Deposits are 1, funds use their manual NAV. When the live source fails,
-   * falls back to the manual price, then to the average cost.
+   * Deposits are 1; funds use the Finnomena NAV, falling back to the manual
+   * NAV. When the live source fails, falls back to the manual price, then to
+   * the average cost.
    */
   async quoteFor(
     asset: Pick<
@@ -445,7 +559,22 @@ export class PricesService {
   ): Promise<{ price: number; change24h: number }> {
     if (asset.type === 'deposit') return { price: 1, change24h: 0 };
     if (asset.type === 'fund') {
-      return { price: Number(asset.manualPrice || 0), change24h: 0 };
+      // Finnomena only lists Thai funds; USD funds keep the manual NAV.
+      if (asset.currency === 'USD' || !asset.symbol) {
+        return { price: Number(asset.manualPrice || 0), change24h: 0 };
+      }
+      try {
+        const f = await this.getFundNav(asset.symbol);
+        return { price: f.nav, change24h: f.change };
+      } catch (e) {
+        this.logger.warn(
+          `Failed to fetch NAV for fund ${asset.symbol}: ${errorMessage(e)}`,
+        );
+        return {
+          price: Number(asset.manualPrice || avgCost || 0),
+          change24h: 0,
+        };
+      }
     }
     try {
       if (asset.type === 'crypto' && asset.symbol) {
