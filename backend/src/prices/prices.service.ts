@@ -442,7 +442,10 @@ export class PricesService {
     const requestPromise = (async () => {
       try {
         const fundId = (await this.getFundIdMap()).get(key);
-        if (!fundId) return null;
+        if (!fundId) {
+          this.logger.warn(`Fund ${symbol} not on Finnomena, using manual NAV`);
+          return null;
+        }
         this.logger.log(
           `Fetching fund NAV from Finnomena for symbol=${symbol}`,
         );

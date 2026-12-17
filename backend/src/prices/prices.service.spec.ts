@@ -368,9 +368,8 @@ describe('PricesService', () => {
       expect(q).toEqual({ price: 12.5, change24h: 0 });
     });
 
-    it('should quietly use the manual price for funds not on Finnomena', async () => {
+    it('should use the manual price for funds not on Finnomena', async () => {
       jest.spyOn(service, 'getFundNav').mockResolvedValue(null);
-      const warn = jest.spyOn(service['logger'], 'warn');
 
       const q = await service.quoteFor(
         asset({
@@ -382,7 +381,6 @@ describe('PricesService', () => {
         999,
       );
       expect(q).toEqual({ price: 7, change24h: 0 });
-      expect(warn).not.toHaveBeenCalled();
     });
 
     it('should use the Finnomena NAV for THB funds', async () => {
@@ -542,7 +540,10 @@ describe('PricesService', () => {
         }),
       });
 
+      const warn = jest.spyOn(service['logger'], 'warn');
+
       await expect(service.getFundNav('KFK70')).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     const NAV_OK = () => ({
