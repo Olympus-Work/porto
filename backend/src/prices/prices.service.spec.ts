@@ -574,6 +574,29 @@ describe('PricesService', () => {
         change: 5,
       });
     });
+
+    it('should use the stale fund list when every fetched entry is malformed', async () => {
+      (service as any).cache.set('fund_ids', {
+        data: new Map([['KFK70', 'F000000QSX']]),
+        expiresAt: 0,
+      });
+      mockFetch({
+        [FINNOMENA_NAV]: NAV_OK,
+        [FINNOMENA_FUNDS]: () => ({
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            status: true,
+            data: [{ fund_id: 'BAD', short_code: null }],
+          }),
+        }),
+      });
+
+      await expect(service.getFundNav('KFK70')).resolves.toEqual({
+        nav: 10.5,
+        change: 5,
+      });
+      expect((service as any).cache.get('fund_ids').expiresAt).toBe(0);
+    });
   });
 
   describe('refreshYahooCredentials', () => {
