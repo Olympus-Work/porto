@@ -543,7 +543,8 @@ describe('PricesService', () => {
       const warn = jest.spyOn(service['logger'], 'warn');
 
       await expect(service.getFundNav('KFK70')).resolves.toBeNull();
-      expect(warn).toHaveBeenCalledTimes(1);
+      await expect(service.getFundNav('KFK70')).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1); // second call hits the negative cache
     });
 
     const NAV_OK = () => ({

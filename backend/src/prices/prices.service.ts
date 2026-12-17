@@ -432,6 +432,8 @@ export class PricesService {
     const cacheKey = `fund_nav_${key}`;
     const cached = this.getCached<{ nav: number; change: number }>(cacheKey);
     if (cached) return cached;
+    const unlistedKey = `fund_unlisted_${key}`;
+    if (this.getCached<boolean>(unlistedKey)) return null;
 
     const inFlight = this.getInFlight<{
       nav: number;
@@ -444,6 +446,7 @@ export class PricesService {
         const fundId = (await this.getFundIdMap()).get(key);
         if (!fundId) {
           this.logger.warn(`Fund ${symbol} not on Finnomena, using manual NAV`);
+          this.setCached(unlistedKey, true, 3600000); // warn at most once an hour
           return null;
         }
         this.logger.log(
