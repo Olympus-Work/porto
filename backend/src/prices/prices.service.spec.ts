@@ -368,6 +368,23 @@ describe('PricesService', () => {
       expect(q).toEqual({ price: 12.5, change24h: 0 });
     });
 
+    it('should quietly use the manual price for funds not on Finnomena', async () => {
+      jest.spyOn(service, 'getFundNav').mockResolvedValue(null);
+      const warn = jest.spyOn(service['logger'], 'warn');
+
+      const q = await service.quoteFor(
+        asset({
+          type: 'fund',
+          symbol: 'K-GDRMF-P',
+          currency: 'THB',
+          manualPrice: 7,
+        }),
+        999,
+      );
+      expect(q).toEqual({ price: 7, change24h: 0 });
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it('should use the Finnomena NAV for THB funds', async () => {
       const spy = jest
         .spyOn(service, 'getFundNav')
@@ -514,7 +531,7 @@ describe('PricesService', () => {
       expect(result).toEqual({ nav: 10.5, change: 5 });
     });
 
-    it('should reject when the symbol is not in the fund list', async () => {
+    it('should resolve null when the symbol is not in the fund list', async () => {
       mockFetch({
         [FINNOMENA_FUNDS]: () => ({
           ok: true,
@@ -525,9 +542,7 @@ describe('PricesService', () => {
         }),
       });
 
-      await expect(service.getFundNav('KFK70')).rejects.toThrow(
-        'fund KFK70 not found on Finnomena',
-      );
+      await expect(service.getFundNav('KFK70')).resolves.toBeNull();
     });
 
     const NAV_OK = () => ({

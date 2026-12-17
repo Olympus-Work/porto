@@ -421,23 +421,31 @@ export class PricesService {
     return requestPromise;
   }
 
-  /** Latest NAV of a Thai mutual fund and its % change vs the prior NAV. */
-  async getFundNav(symbol: string): Promise<{ nav: number; change: number }> {
+  /**
+   * Latest NAV of a Thai mutual fund and its % change vs the prior NAV, or
+   * null when Finnomena doesn't list it (e.g. provident funds).
+   */
+  async getFundNav(
+    symbol: string,
+  ): Promise<{ nav: number; change: number } | null> {
     const key = symbol.trim().toUpperCase();
     const cacheKey = `fund_nav_${key}`;
     const cached = this.getCached<{ nav: number; change: number }>(cacheKey);
     if (cached) return cached;
 
-    const inFlight = this.getInFlight<{ nav: number; change: number }>(
-      cacheKey,
-    );
+    const inFlight = this.getInFlight<{
+      nav: number;
+      change: number;
+    } | null>(cacheKey);
     if (inFlight) return inFlight;
 
     const requestPromise = (async () => {
-      this.logger.log(`Fetching fund NAV from Finnomena for symbol=${symbol}`);
       try {
         const fundId = (await this.getFundIdMap()).get(key);
-        if (!fundId) throw new Error(`fund ${symbol} not found on Finnomena`);
+        if (!fundId) return null;
+        this.logger.log(
+          `Fetching fund NAV from Finnomena for symbol=${symbol}`,
+        );
 
         const url = `https://www.finnomena.com/fn3/api/fund/v2/public/funds/${encodeURIComponent(fundId)}/nav/q?range=1W`;
         const response = await fetch(url, {
@@ -584,16 +592,16 @@ export class PricesService {
       }
       try {
         const f = await this.getFundNav(asset.symbol);
-        return { price: f.nav, change24h: f.change };
+        if (f) return { price: f.nav, change24h: f.change };
       } catch (e) {
         this.logger.warn(
           `Failed to fetch NAV for fund ${asset.symbol}: ${errorMessage(e)}`,
         );
-        return {
-          price: Number(asset.manualPrice || avgCost || 0),
-          change24h: 0,
-        };
       }
+      return {
+        price: Number(asset.manualPrice || avgCost || 0),
+        change24h: 0,
+      };
     }
     try {
       if (asset.type === 'crypto' && asset.symbol) {
