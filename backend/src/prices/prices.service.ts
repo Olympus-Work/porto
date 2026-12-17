@@ -398,6 +398,9 @@ export class PricesService {
             map.set(f.short_code.toUpperCase(), f.fund_id);
           }
         }
+        // all entries malformed: don't cache an empty map for 24h, let stale engage
+        if (map.size === 0)
+          throw new Error('Finnomena funds list has no valid entries');
         this.setCached(cacheKey, map, 86400000); // 24h — the list rarely changes
         return map;
       } catch (e) {
