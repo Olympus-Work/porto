@@ -388,11 +388,27 @@ export class PricesService {
         ) {
           throw new Error('Finnomena funds list unavailable');
         }
-        const map = new Map(
-          body.data.map((f) => [f.short_code.toUpperCase(), f.fund_id]),
-        );
+        const map = new Map<string, string>();
+        for (const f of body.data) {
+          // one malformed entry must not break NAV for every fund
+          if (
+            typeof f?.short_code === 'string' &&
+            typeof f.fund_id === 'string'
+          ) {
+            map.set(f.short_code.toUpperCase(), f.fund_id);
+          }
+        }
         this.setCached(cacheKey, map, 86400000); // 24h — the list rarely changes
         return map;
+      } catch (e) {
+        const stale = this.getStale<Map<string, string>>(cacheKey);
+        if (stale) {
+          this.logger.warn(
+            `Finnomena fund list failed (${errorMessage(e)}), using stale list`,
+          );
+          return stale;
+        }
+        throw e;
       } finally {
         this.inFlightRequests.delete(cacheKey);
       }
