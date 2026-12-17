@@ -529,6 +529,51 @@ describe('PricesService', () => {
         'fund KFK70 not found on Finnomena',
       );
     });
+
+    const NAV_OK = () => ({
+      ok: true,
+      json: jest.fn().mockResolvedValue({
+        status: true,
+        data: { fund_id: 'F000000QSX', navs: [{ value: 10 }, { value: 10.5 }] },
+      }),
+    });
+
+    it('should skip malformed fund list entries', async () => {
+      mockFetch({
+        [FINNOMENA_NAV]: NAV_OK,
+        [FINNOMENA_FUNDS]: () => ({
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            status: true,
+            data: [
+              { fund_id: 'BAD', short_code: null },
+              { fund_id: 'F000000QSX', short_code: 'KFK70' },
+            ],
+          }),
+        }),
+      });
+
+      await expect(service.getFundNav('KFK70')).resolves.toEqual({
+        nav: 10.5,
+        change: 5,
+      });
+    });
+
+    it('should fall back to the stale fund list when the list fetch fails', async () => {
+      (service as any).cache.set('fund_ids', {
+        data: new Map([['KFK70', 'F000000QSX']]),
+        expiresAt: 0,
+      });
+      mockFetch({
+        [FINNOMENA_NAV]: NAV_OK,
+        [FINNOMENA_FUNDS]: () => ({ ok: false, status: 503 }),
+      });
+
+      await expect(service.getFundNav('KFK70')).resolves.toEqual({
+        nav: 10.5,
+        change: 5,
+      });
+    });
   });
 
   describe('refreshYahooCredentials', () => {
