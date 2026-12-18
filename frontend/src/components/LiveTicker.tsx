@@ -1,5 +1,5 @@
 import React, { useTransition } from 'react';
-import { useAssets, useNetWorth } from '../hooks/useApi';
+import { fxOf, useAssets, useNetWorth } from '../hooks/useApi';
 import { useTranslation } from '../hooks/useTranslation';
 import { useStore } from '../store/useStore';
 
@@ -42,7 +42,7 @@ export const LiveTicker: React.FC = () => {
     return list;
   }, [assets]);
 
-  const fxRate = summary.data?.fx || 35.84;
+  const fxRate = fxOf(summary.data);
   // Time of the last successful price fetch.
   const lastUpdatedTime = React.useMemo(() => {
     if (!dataUpdatedAt) return '';

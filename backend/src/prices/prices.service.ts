@@ -72,6 +72,10 @@ interface YahooChart {
   };
 }
 
+/** Most cache entries kept; the least recently written go first. */
+// shortcut: a size cap, not an LRU by reads; hot keys survive because every refresh re-writes them.
+const MAX_CACHE_ENTRIES = 1000;
+
 @Injectable()
 export class PricesService {
   private readonly logger = new Logger(PricesService.name);
@@ -99,10 +103,15 @@ export class PricesService {
   }
 
   private setCached(key: string, data: unknown, ttlMs: number) {
+    // delete-then-set so a re-written key moves to the end of the insertion order
+    this.cache.delete(key);
     this.cache.set(key, {
       data,
       expiresAt: Date.now() + ttlMs,
     });
+    while (this.cache.size > MAX_CACHE_ENTRIES) {
+      this.cache.delete(this.cache.keys().next().value as string);
+    }
   }
 
   /** usd (with 24h change) per symbol; thb too when an FX rate is available. */
@@ -289,7 +298,19 @@ export class PricesService {
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
       if (!response.ok) {
-        throw new Error(`Binance history status ${response.status}`);
+        // Not on Binance: Yahoo lists many coins as <SYMBOL>-USD, in USD.
+        this.logger.warn(
+          `Binance history status ${response.status} for ${coinId}, trying Yahoo`,
+        );
+        const range =
+          days <= 7 ? '7D' : days <= 30 ? '1M' : days <= 90 ? '3M' : '1Y';
+        const points = await this.getStockHistory(`${coinId}-USD`, range);
+        const rate = await toQuote();
+        const result: CryptoHistory = {
+          prices: points.map((pt): [number, number] => [pt.t, pt.p * rate]),
+        };
+        this.setCached(cacheKey, result, 300000);
+        return result;
       }
       const data = (await response.json()) as BinanceKline[];
       const fx = await toQuote();

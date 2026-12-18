@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../store/useStore';
-import { useAssets, usePriceHistory, useNetWorth } from '../hooks/useApi';
+import { fxOf, useAssets, usePriceHistory, useNetWorth } from '../hooks/useApi';
 import { X, TrendingUp, TrendingDown } from 'lucide-react';
 import { useTranslation } from '../hooks/useTranslation';
 
@@ -18,7 +18,7 @@ export const ChartModal: React.FC = () => {
 
   if (!modals.chart || !activeAsset) return null;
 
-  const fx = summary.data?.fx || 35.84;
+  const fx = fxOf(summary.data);
   const isThb = currency === 'THB';
 
   const formatNativeMoney = (val: number, ccy: 'THB' | 'USD') => {

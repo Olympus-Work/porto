@@ -383,6 +383,12 @@ export interface NetWorthSummary {
   fx: number;
 }
 
+// THB per USD from the net-worth summary.
+// shortcut: falls back to a fixed 35.84 while the summary loads or when it fails, so USD/THB
+// conversions are approximate then; upgrade by showing "—" until a real rate arrives.
+export const FALLBACK_FX = 35.84;
+export const fxOf = (summary?: Pick<NetWorthSummary, 'fx'>): number => summary?.fx || FALLBACK_FX;
+
 export interface NetWorthHistoryItem {
   id: string;
   date: string;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
-import { useLiabilities, useNetWorth } from '../hooks/useApi';
+import { fxOf, useLiabilities, useNetWorth } from '../hooks/useApi';
 import { useTranslation } from '../hooks/useTranslation';
 import { computeSankey } from '../utils/sankey';
 import { SankeyCard } from '../components/SankeyCard';
@@ -14,7 +14,7 @@ export const Liabilities: React.FC = () => {
   const { summary } = useNetWorth();
   const { t, language } = useTranslation();
 
-  const fx = summary.data?.fx || 35.84;
+  const fx = fxOf(summary.data);
   const isThb = currency === 'THB';
 
   const formatMoney = (val: number, showSecondary: boolean = false) => {
