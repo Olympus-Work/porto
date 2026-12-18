@@ -2,6 +2,9 @@ import { Injectable, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { errorMessage } from '../common/error-message';
 import type { Asset } from '../assets/entities/asset.entity';
 
+/** Upstream calls give up after this, so callers fall back to cached or manual prices. */
+const UPSTREAM_TIMEOUT_MS = 10_000;
+
 interface CacheEntry {
   data: unknown;
   expiresAt: number;
@@ -135,7 +138,9 @@ export class PricesService {
             '[' + binanceIds.map((id) => `"${id}USDT"`).join(',') + ']',
           );
           const url = `https://api.binance.com/api/v3/ticker/24hr?symbols=${querySymbols}`;
-          const response = await fetch(url);
+          const response = await fetch(url, {
+            signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+          });
           if (response.ok) {
             const data = (await response.json()) as BinanceTicker[];
             for (const item of data) {
@@ -156,7 +161,9 @@ export class PricesService {
             for (const id of binanceIds) {
               try {
                 const singleUrl = `https://api.binance.com/api/v3/ticker/24hr?symbol=${encodeURIComponent(id + 'USDT')}`;
-                const singleResp = await fetch(singleUrl);
+                const singleResp = await fetch(singleUrl, {
+                  signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+                });
                 if (singleResp.ok) {
                   const item = (await singleResp.json()) as BinanceTicker;
                   const usdPrice = parseFloat(item.lastPrice);
@@ -278,7 +285,9 @@ export class PricesService {
       const symbol = `${coinId}USDT`;
       const url = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`;
 
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      });
       if (!response.ok) {
         throw new Error(`Binance history status ${response.status}`);
       }
@@ -382,7 +391,10 @@ export class PricesService {
       try {
         const response = await fetch(
           'https://www.finnomena.com/fn3/api/fund/v2/public/funds',
-          { headers: { 'User-Agent': 'Mozilla/5.0' } },
+          {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+          },
         );
         if (!response.ok) {
           throw new Error(`Finnomena funds status ${response.status}`);
@@ -463,6 +475,7 @@ export class PricesService {
         const url = `https://www.finnomena.com/fn3/api/fund/v2/public/funds/${encodeURIComponent(fundId)}/nav/q?range=1W`;
         const response = await fetch(url, {
           headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
         });
         if (!response.ok) {
           throw new Error(`Finnomena NAV status ${response.status}`);
@@ -721,7 +734,10 @@ export class PricesService {
       headers['Cookie'] = cookie;
     }
 
-    const response = await fetch(url, { headers });
+    const response = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
     if (!response.ok) {
       throw Object.assign(
         new Error(`Yahoo Finance status ${response.status}`),
@@ -741,6 +757,7 @@ export class PricesService {
           'User-Agent':
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         },
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
 
       const setCookie = fcResponse.headers.get('set-cookie');
@@ -758,7 +775,10 @@ export class PricesService {
         headers['Cookie'] = this.yahooCookie;
       }
 
-      const crumbResponse = await fetch(crumbUrl, { headers });
+      const crumbResponse = await fetch(crumbUrl, {
+        headers,
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      });
       if (crumbResponse.ok) {
         this.yahooCrumb = await crumbResponse.text();
         this.logger.log('Yahoo Finance crumb refreshed successfully');

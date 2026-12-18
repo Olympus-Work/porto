@@ -15,6 +15,34 @@ import {
 } from '../position/position.service';
 import { bangkokDateKey } from '../common/bangkok-date';
 
+/**
+ * The row as stored: every side is 'buy' or 'sell' (deposit = buy, withdraw =
+ * sell), and cash deposits always have price 1 and no fee.
+ */
+function toStoredRow(
+  asset: Pick<Asset, 'type'>,
+  side: 'buy' | 'sell' | 'deposit' | 'withdraw',
+  quantity: number,
+  price: number,
+  fee: number,
+  date: string,
+): {
+  side: 'buy' | 'sell';
+  quantity: number;
+  price: number;
+  fee: number;
+  date: string;
+} {
+  const isCash = asset.type === 'deposit';
+  return {
+    side: side === 'sell' || side === 'withdraw' ? 'sell' : 'buy',
+    quantity,
+    price: isCash ? 1 : price,
+    fee: isCash ? 0 : fee,
+    date,
+  };
+}
+
 @Injectable()
 export class TransactionsService {
   private readonly logger = new Logger(TransactionsService.name);
@@ -64,62 +92,41 @@ export class TransactionsService {
     this.logger.log(
       `Creating transaction side=${side} qty=${quantity} price=${price} asset=${assetId}`,
     );
-    // 1. Verify asset ownership
+    const asset = await this.findOwnedAsset(assetId, userId);
+    const row = toStoredRow(
+      asset,
+      side,
+      quantity,
+      price,
+      fee,
+      date || bangkokDateKey(),
+    );
+    // The holding must not go below zero at any point in history.
+    await this.assertHistoryStaysValid(asset, null, row);
+
+    const saved = await this.transactionRepo.save(
+      this.transactionRepo.create({ assetId, ...row }),
+    );
+    this.logger.log(
+      `Transaction created successfully id=${saved.id} side=${row.side} asset=${assetId}`,
+    );
+    return saved;
+  }
+
+  private async findOwnedAsset(
+    assetId: string,
+    userId: string,
+  ): Promise<Asset> {
     const asset = await this.assetRepo
       .createQueryBuilder('asset')
       .innerJoinAndSelect('asset.portfolio', 'portfolio')
       .where('asset.id = :assetId', { assetId })
       .andWhere('portfolio.userId = :userId', { userId })
       .getOne();
-
     if (!asset) {
       throw new NotFoundException('ไม่พบสินทรัพย์นี้ หรือคุณไม่มีสิทธิ์เข้าถึง');
     }
-
-    // 2. Validate side vs asset type
-    if (asset.type === 'deposit') {
-      if (
-        side !== 'buy' &&
-        side !== 'deposit' &&
-        side !== 'sell' &&
-        side !== 'withdraw'
-      ) {
-        throw new BadRequestException('ประเภทรายการไม่ถูกต้องสำหรับเงินฝาก');
-      }
-      // For deposit type in database, side should standardise to 'buy' (deposit) or 'sell' (withdraw)
-      // to keep average cost math matching the design prototype.
-      // In the prototype code:
-      // 'buy' maps to deposit/ฝาก, 'sell' maps to withdraw/ถอน.
-      // So let's map:
-      // side = deposit -> buy
-      // side = withdraw -> sell
-    }
-
-    let dbSide: 'buy' | 'sell' = 'buy';
-    if (side === 'sell' || side === 'withdraw') {
-      dbSide = 'sell';
-    }
-
-    // 3. The holding must not go below zero at any point in history
-    const row = {
-      side: dbSide,
-      quantity,
-      price: asset.type === 'deposit' ? 1 : price,
-      fee: asset.type === 'deposit' ? 0 : fee,
-      date: date || bangkokDateKey(),
-    };
-    await this.assertHistoryStaysValid(asset, null, row);
-
-    this.logger.log(
-      `Transaction validated – persisting side=${dbSide} for asset=${assetId}`,
-    );
-    const tx = this.transactionRepo.create({ assetId, ...row });
-
-    const saved = await this.transactionRepo.save(tx);
-    this.logger.log(
-      `Transaction created successfully id=${saved.id} side=${dbSide} asset=${assetId}`,
-    );
-    return saved;
+    return asset;
   }
 
   async update(
@@ -139,44 +146,12 @@ export class TransactionsService {
     const tx = await this.findOne(id, userId);
 
     // 2. Verify asset ownership and existence
-    const asset = await this.assetRepo
-      .createQueryBuilder('asset')
-      .innerJoinAndSelect('asset.portfolio', 'portfolio')
-      .where('asset.id = :assetId', { assetId })
-      .andWhere('portfolio.userId = :userId', { userId })
-      .getOne();
+    const asset = await this.findOwnedAsset(assetId, userId);
 
-    if (!asset) {
-      throw new NotFoundException('ไม่พบสินทรัพย์นี้ หรือคุณไม่มีสิทธิ์เข้าถึง');
-    }
-
-    // 3. Validate side vs asset type
-    if (asset.type === 'deposit') {
-      if (
-        side !== 'buy' &&
-        side !== 'deposit' &&
-        side !== 'sell' &&
-        side !== 'withdraw'
-      ) {
-        throw new BadRequestException('ประเภทรายการไม่ถูกต้องสำหรับเงินฝาก');
-      }
-    }
-
-    let dbSide: 'buy' | 'sell' = 'buy';
-    if (side === 'sell' || side === 'withdraw') {
-      dbSide = 'sell';
-    }
-
-    // 4. The holding must not go below zero at any point in history. The
+    // 3. The holding must not go below zero at any point in history. The
     // edited row keeps its creation time, so its place within a day stays put.
-    const row = {
-      side: dbSide,
-      quantity,
-      price: asset.type === 'deposit' ? 1 : price,
-      fee: asset.type === 'deposit' ? 0 : fee,
-      // An empty date on edit keeps the trade's date rather than moving it to today.
-      date: date || tx.date,
-    };
+    // An empty date on edit keeps the trade's date rather than moving it to today.
+    const row = toStoredRow(asset, side, quantity, price, fee, date || tx.date);
     await this.assertHistoryStaysValid(asset, id, {
       ...row,
       createdAt: tx.createdAt,
