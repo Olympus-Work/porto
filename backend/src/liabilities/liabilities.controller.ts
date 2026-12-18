@@ -19,6 +19,7 @@ import {
   IsOptional,
   IsString,
   IsIn,
+  Matches,
 } from 'class-validator';
 
 class CreateLiabilityDto {
@@ -30,7 +31,7 @@ class CreateLiabilityDto {
   amount: number;
 
   @IsOptional()
-  @IsString()
+  @IsIn(['THB', 'USD'], { message: 'ค่าเงินต้องเป็น THB หรือ USD' })
   currency?: string;
 }
 
@@ -45,7 +46,7 @@ class UpdateLiabilityDto {
   amount?: number;
 
   @IsOptional()
-  @IsString()
+  @IsIn(['THB', 'USD'], { message: 'ค่าเงินต้องเป็น THB หรือ USD' })
   currency?: string;
 }
 
@@ -57,8 +58,9 @@ class AdjustLiabilityDto {
   @Min(0.00000001, { message: 'จำนวนเงินต้องมากกว่า 0' })
   amount: number;
 
-  @IsNotEmpty({ message: 'วันที่ห้ามเป็นค่าว่าง' })
-  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'วันที่ต้องอยู่ในรูปแบบ YYYY-MM-DD',
+  })
   date: string;
 }
 

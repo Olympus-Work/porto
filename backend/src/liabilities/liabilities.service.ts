@@ -94,16 +94,19 @@ export class LiabilitiesService {
       throw new BadRequestException('จำนวนเงินต้องมากกว่า 0');
     }
     const liability = await this.findOne(id, userId);
-    const next =
-      type === 'pay'
-        ? Number(liability.amount) - amount
-        : Number(liability.amount) + amount;
-    liability.amount = Math.max(0, next);
+    const current = Number(liability.amount);
+    // A payment above the balance only clears the balance; log what was applied
+    // so the history adds up to the balance.
+    const applied = type === 'pay' ? Math.min(amount, current) : amount;
+    if (applied <= 0) {
+      throw new BadRequestException('ไม่มียอดหนี้คงเหลือให้ชำระ');
+    }
+    liability.amount = type === 'pay' ? current - applied : current + applied;
     const tx = this.liabilityTxRepo.create({
       userId,
       liabilityId: id,
       type,
-      amount,
+      amount: applied,
       date,
     });
     // One DB transaction: history and balance must never disagree.

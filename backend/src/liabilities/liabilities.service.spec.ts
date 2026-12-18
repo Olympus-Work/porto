@@ -4,7 +4,7 @@ import { DataSource, Repository } from 'typeorm';
 import { LiabilitiesService } from './liabilities.service';
 import { Liability } from './entities/liability.entity';
 import { LiabilityTransaction } from './entities/liability-transaction.entity';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 
 const mockLiability = {
   id: 'uuid-1',
@@ -161,6 +161,33 @@ describe('LiabilitiesService', () => {
       expect(result.amount).toBe(450000);
       expect(txRepo.save).not.toHaveBeenCalled();
       expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('records only the applied amount when paying more than the balance', async () => {
+      const current = { ...mockLiability, amount: 500 };
+      jest.spyOn(repo, 'findOne').mockResolvedValue(current as any);
+
+      const result = await service.adjust(
+        'uuid-1',
+        'user-1',
+        'pay',
+        1000,
+        '2026-01-01',
+      );
+
+      expect(txRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'pay', amount: 500 }),
+      );
+      expect(result.amount).toBe(0);
+    });
+
+    it('rejects a payment when nothing is owed', async () => {
+      const current = { ...mockLiability, amount: 0 };
+      jest.spyOn(repo, 'findOne').mockResolvedValue(current as any);
+
+      await expect(
+        service.adjust('uuid-1', 'user-1', 'pay', 100, '2026-01-01'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 

@@ -161,16 +161,7 @@ export class AssetsService {
     manualPrice?: number,
   ): Promise<Asset> {
     this.logger.log(`Updating asset id=${id}`);
-    const asset = await this.assetRepo
-      .createQueryBuilder('asset')
-      .innerJoinAndSelect('asset.portfolio', 'portfolio')
-      .where('asset.id = :id', { id })
-      .andWhere('portfolio.userId = :userId', { userId })
-      .getOne();
-
-    if (!asset) {
-      throw new NotFoundException('ไม่พบสินทรัพย์นี้');
-    }
+    const asset = await this.findOwned(id, userId);
 
     if (name !== undefined) {
       asset.name = name;
@@ -216,8 +207,23 @@ export class AssetsService {
 
   async remove(id: string, userId: string): Promise<void> {
     this.logger.log(`Deleting asset id=${id} for user=${userId}`);
-    await this.findOne(id, userId);
+    // Ownership check only: findOne() would also fetch live prices.
+    await this.findOwned(id, userId);
     await this.assetRepo.delete(id);
     this.logger.log(`Asset deleted id=${id}`);
+  }
+
+  /** The asset row if this user owns it, without prices or transactions. */
+  private async findOwned(id: string, userId: string): Promise<Asset> {
+    const asset = await this.assetRepo
+      .createQueryBuilder('asset')
+      .innerJoinAndSelect('asset.portfolio', 'portfolio')
+      .where('asset.id = :id', { id })
+      .andWhere('portfolio.userId = :userId', { userId })
+      .getOne();
+    if (!asset) {
+      throw new NotFoundException('ไม่พบสินทรัพย์นี้');
+    }
+    return asset;
   }
 }

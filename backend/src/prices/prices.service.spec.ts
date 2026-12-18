@@ -291,6 +291,29 @@ describe('PricesService', () => {
     });
   });
 
+  describe('upstream timeout', () => {
+    it('passes an abort signal to the Yahoo fetch', async () => {
+      const fetchSpy = mockFetch({
+        [YAHOO_CHART]: () => ({
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            chart: {
+              result: [
+                { meta: { regularMarketPrice: 180, previousClose: 175 } },
+              ],
+            },
+          }),
+        }),
+      });
+
+      await service.getStockPrice('AAPL');
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining(YAHOO_CHART),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+    });
+  });
+
   describe('getStockHistory', () => {
     it('should successfully fetch stock history', async () => {
       mockFetch({

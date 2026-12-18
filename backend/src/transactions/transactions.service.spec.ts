@@ -177,17 +177,35 @@ describe('TransactionsService', () => {
       expect(result).toBeDefined();
     });
 
-    it('should throw BadRequestException if side is invalid for deposit asset', async () => {
+    it('stores a cash withdraw as sell with price 1 and no fee', async () => {
       useAsset({
         id: 'asset-2',
         type: 'deposit',
         direction: 'long',
         portfolio: { id: 'port-1', userId: 'user-1' },
       });
+      jest
+        .spyOn(transactionRepo, 'find')
+        .mockResolvedValue([row({ quantity: 1000 })]);
 
-      await expect(
-        service.create('user-1', 'asset-2', 'invalid' as any, 500, 1, 0, ''),
-      ).rejects.toThrow(BadRequestException);
+      await service.create(
+        'user-1',
+        'asset-2',
+        'withdraw',
+        500,
+        99,
+        5,
+        '2026-01-02',
+      );
+      expect(transactionRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          side: 'sell',
+          quantity: 500,
+          price: 1,
+          fee: 0,
+          date: '2026-01-02',
+        }),
+      );
     });
 
     it('should throw BadRequestException if selling more than current quantity', async () => {
