@@ -4,7 +4,7 @@ import { apiClient } from '../api/apiClient';
 import { SankeyCard } from '../components/SankeyCard';
 import { SavingsRateCard } from '../components/SavingsRateCard';
 import { useAssets, useAuthConfig, useLiabilities, useNetWorth, usePortfolios, useTransactions, type Asset, type NetWorthHistoryItem } from '../hooks/useApi';
-import { localYmd } from '../utils/date';
+import { localYmd, todayYmd } from '../utils/date';
 import { useTranslation } from '../hooks/useTranslation';
 import { useStore } from '../store/useStore';
 import { computeSankey } from '../utils/sankey';
@@ -610,8 +610,9 @@ export const Overview: React.FC = () => {
     }
 
     // Build with (y, m, d + n) rather than epoch arithmetic so DST shifts can't drift the grid
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // Today in Thai time, so a browser reporting UTC doesn't push today's trades into "future".
+    const [ty, tm, td] = todayYmd().split('-').map(Number);
+    const today = new Date(ty, tm - 1, td);
     const lastSunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
     const firstDay = new Date(
       lastSunday.getFullYear(),
