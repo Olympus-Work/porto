@@ -135,6 +135,37 @@ describe('App (e2e)', () => {
     expect(res.body).toMatchObject({ email: alice.email });
   });
 
+  it('rejects dates that do not exist with 400, not a database 500', async () => {
+    const missingId = '3f1c2b9e-6a7d-4e8f-9b0a-1c2d3e4f5a6b';
+    const tx = { assetId: missingId, side: 'buy', quantity: 1, price: 1 };
+    for (const date of ['2026-02-30', '2025-02-29']) {
+      await request(server)
+        .post('/api/transactions')
+        .set('Authorization', `Bearer ${aliceToken}`)
+        .send({ ...tx, date })
+        .expect(400);
+      await request(server)
+        .post(`/api/liabilities/${missingId}/transactions`)
+        .set('Authorization', `Bearer ${aliceToken}`)
+        .send({ type: 'pay', amount: 1, date })
+        .expect(400);
+    }
+    // A real date (or none, for transactions) passes validation and reaches the
+    // service, which 404s on the unknown id.
+    for (const date of ['2024-02-29', '', undefined]) {
+      await request(server)
+        .post('/api/transactions')
+        .set('Authorization', `Bearer ${aliceToken}`)
+        .send({ ...tx, date })
+        .expect(404);
+    }
+    await request(server)
+      .post(`/api/liabilities/${missingId}/transactions`)
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({ type: 'pay', amount: 1, date: '2024-02-29' })
+      .expect(404);
+  });
+
   it('creates and lists portfolios for the owner', async () => {
     const created = await request(server)
       .post('/api/portfolios')

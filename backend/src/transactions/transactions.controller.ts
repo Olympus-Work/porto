@@ -19,6 +19,8 @@ import {
   Min,
   IsUUID,
   Matches,
+  IsDateString,
+  ValidateIf,
 } from 'class-validator';
 
 class CreateTransactionDto {
@@ -44,11 +46,14 @@ class CreateTransactionDto {
   @Min(0, { message: 'ค่าธรรมเนียมต้องไม่ต่ำกว่า 0' })
   fee?: number;
 
-  @IsOptional()
+  // Empty or missing means today (create) or unchanged (update).
+  @ValidateIf((o: { date?: string }) => !!o.date)
   // Zero-padded: the oversell check orders trades by comparing dates as text.
-  @Matches(/^(\d{4}-\d{2}-\d{2})?$/, {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
     message: 'วันที่ต้องอยู่ในรูปแบบ YYYY-MM-DD',
   })
+  // Strict also rejects dates that do not exist (2026-02-30), which Postgres 500s on.
+  @IsDateString({ strict: true }, { message: 'วันที่ไม่ถูกต้อง' })
   date?: string;
 }
 
