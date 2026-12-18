@@ -16,14 +16,12 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Trigger logout if token expired/invalid
+    // Only a rejected session token logs out. A 401 from /auth/login (wrong
+    // password, no token sent) must reach the form so it can show the error.
+    if (error.response?.status === 401 && error.config?.headers?.Authorization) {
       localStorage.removeItem('porto-token-v1');
       localStorage.removeItem('porto-user-v1');
-      // We can also redirect or reload the window
-      if (!window.location.pathname.includes('/login')) {
-        window.location.reload();
-      }
+      window.location.reload();
     }
     return Promise.reject(error);
   },

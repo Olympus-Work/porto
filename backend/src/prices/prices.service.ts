@@ -233,14 +233,21 @@ export class PricesService {
     return requestPromise;
   }
 
-  async getCryptoHistory(coinId: string, days: number): Promise<CryptoHistory> {
-    const cacheKey = `crypto_history_${coinId}_${days}`;
+  /** Closing prices in `currency` (Binance quotes USDT; THB converts at today's fx). */
+  async getCryptoHistory(
+    coinId: string,
+    days: number,
+    currency: 'THB' | 'USD' = 'THB',
+  ): Promise<CryptoHistory> {
+    const cacheKey = `crypto_history_${coinId}_${days}_${currency}`;
+    const toQuote = async () =>
+      currency === 'USD' ? 1 : await this.getFxRate();
     const cached = this.getCached<CryptoHistory>(cacheKey);
     if (cached) return cached;
 
     try {
       if (coinId === 'USDT') {
-        const fx = await this.getFxRate();
+        const fx = await toQuote();
         const now = Date.now();
         const result: CryptoHistory = {
           prices: [
@@ -276,11 +283,11 @@ export class PricesService {
         throw new Error(`Binance history status ${response.status}`);
       }
       const data = (await response.json()) as BinanceKline[];
-      const fx = await this.getFxRate();
+      const fx = await toQuote();
 
       const prices = data.map((k): [number, number] => [
         k[0], // timestamp
-        parseFloat(k[4]) * fx, // close price in THB
+        parseFloat(k[4]) * fx, // close price in `currency`
       ]);
 
       const result: CryptoHistory = { prices };

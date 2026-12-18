@@ -119,7 +119,6 @@ export class SeedService {
         symbol: 'BTC',
         name: 'Bitcoin',
         currency: 'USD',
-        cgId: 'bitcoin',
       },
       {
         key: 'a9',
@@ -128,7 +127,6 @@ export class SeedService {
         symbol: 'ETH',
         name: 'Ethereum',
         currency: 'USD',
-        cgId: 'ethereum',
       },
       {
         key: 'a10',
@@ -137,7 +135,6 @@ export class SeedService {
         symbol: 'SOL',
         name: 'Solana',
         currency: 'USD',
-        cgId: 'solana',
       },
     ];
 

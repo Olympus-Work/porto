@@ -231,6 +231,23 @@ describe('PricesService', () => {
       expect(result).toEqual({ prices: [[1700000000000, 58000 * FX]] });
     });
 
+    it('returns USD closes without fx when currency is USD', async () => {
+      // No FX handler on purpose: currency 'USD' must not fetch THB=X at all.
+      mockFetch({
+        [BINANCE_KLINES]: () => ({
+          ok: true,
+          json: jest
+            .fn()
+            .mockResolvedValue([
+              [1700000000000, '57000', '59000', '56000', '58000'],
+            ]),
+        }),
+      });
+
+      const result = await service.getCryptoHistory('BTC', 30, 'USD');
+      expect(result).toEqual({ prices: [[1700000000000, 58000]] });
+    });
+
     it('should throw HttpException on API error', async () => {
       mockFetch({
         [YAHOO_CHART]: fxHandler,

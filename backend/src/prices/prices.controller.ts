@@ -40,13 +40,18 @@ export class PricesController {
   async getCryptoHistory(
     @Param('coinId') coinId: string,
     @Query('days') days: string,
+    @Query('currency') currency?: string,
   ) {
     assertValidSymbol(coinId, 'coin id');
     const daysNum = days ? parseInt(days, 10) : 30;
     if (!Number.isFinite(daysNum) || daysNum < 1 || daysNum > 3650) {
       throw new HttpException('Invalid days', HttpStatus.BAD_REQUEST);
     }
-    return this.pricesService.getCryptoHistory(coinId, daysNum);
+    const ccy = currency ?? 'THB';
+    if (ccy !== 'THB' && ccy !== 'USD') {
+      throw new HttpException('Invalid currency', HttpStatus.BAD_REQUEST);
+    }
+    return this.pricesService.getCryptoHistory(coinId, daysNum, ccy);
   }
 
   @AllowApiToken()
