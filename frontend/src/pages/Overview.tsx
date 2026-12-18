@@ -266,7 +266,7 @@ export const Overview: React.FC = () => {
   const historyData = history.data || [];
   if (historyData.length >= 2) {
     const dayMs = 86400000;
-    const cutoffDateStr = localYmd(new Date(now - 28 * dayMs));
+    const cutoffDateStr = todayYmd(new Date(now - 28 * dayMs));
     let oldPoint = historyData[0];
     for (const p of historyData) {
       if (p.date <= cutoffDateStr) {
@@ -291,7 +291,7 @@ export const Overview: React.FC = () => {
   let chartHistoryPoints: NetWorthHistoryItem[] = historyData;
   const rangeDays = GROWTH_RANGE_DAYS[growthRange];
   if (rangeDays !== null) {
-    const cutoffStr = localYmd(new Date(now - rangeDays * 86400000));
+    const cutoffStr = todayYmd(new Date(now - rangeDays * 86400000));
     const inRange = historyData.filter((p) => p.date >= cutoffStr);
     const anchor = historyData.findLast((p) => p.date < cutoffStr);
     // Values carry forward from the last snapshot before the range, so the line starts at the range edge.
