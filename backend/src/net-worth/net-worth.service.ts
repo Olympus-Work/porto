@@ -96,7 +96,9 @@ export class NetWorthService {
       } else {
         totalAssetsThb += assetValThb;
       }
-      totalCostThb += position.quantity * position.avgCost * multiplier;
+      // Same sign as the value above, so totalAssets - totalCost is the P/L.
+      totalCostThb +=
+        (isShort ? -1 : 1) * position.quantity * position.avgCost * multiplier;
 
       // 24h P&L Calculation:
       // profit/loss of today = currentVal - currentVal / (1 + changePercent / 100)

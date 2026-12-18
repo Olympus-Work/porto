@@ -27,7 +27,6 @@ const makeAsset = (over: Partial<EnrichedAsset> = {}): EnrichedAsset => ({
   symbol: 'BTC',
   name: 'Bitcoin',
   currency: 'USD',
-  cgId: '',
   yahooSymbol: '',
   manualPrice: null,
   sortOrder: 0,

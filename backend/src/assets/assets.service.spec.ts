@@ -19,7 +19,6 @@ const mockAsset = {
   symbol: 'BTC',
   name: 'Bitcoin',
   currency: 'USD',
-  cgId: 'bitcoin',
   yahooSymbol: null,
   manualPrice: null,
   direction: 'long',
@@ -165,7 +164,6 @@ describe('AssetsService', () => {
         'BTC',
         'Bitcoin',
         'USD',
-        'bitcoin',
       );
       expect(result).toBeDefined();
       expect(assetRepo.save).toHaveBeenCalled();

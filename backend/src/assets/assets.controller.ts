@@ -45,10 +45,6 @@ class CreateAssetDto {
 
   @IsOptional()
   @IsString()
-  cgId?: string;
-
-  @IsOptional()
-  @IsString()
   yahooSymbol?: string;
 
   @IsOptional()
@@ -105,7 +101,6 @@ export class AssetsController {
       body.symbol,
       body.name || '',
       body.currency,
-      body.cgId,
       body.yahooSymbol,
       body.manualPrice,
       body.direction,

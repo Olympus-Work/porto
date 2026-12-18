@@ -93,7 +93,6 @@ export interface Asset {
   name: string;
   currency: 'THB' | 'USD';
   direction?: 'long' | 'short';
-  cgId: string | null;
   yahooSymbol: string | null;
   manualPrice: number | null;
   sortOrder?: number;
@@ -122,7 +121,6 @@ export function useAssets() {
       name?: string;
       currency: 'THB' | 'USD';
       direction?: 'long' | 'short';
-      cgId?: string;
       yahooSymbol?: string;
       manualPrice?: number;
     }) => {
@@ -473,10 +471,11 @@ export function usePriceHistory(asset: Asset | null, range: string) {
     enabled: !!asset && (asset.type === 'crypto' || asset.type === 'th' || asset.type === 'us'),
     queryFn: async () => {
       if (!asset) return [];
-      if (asset.type === 'crypto' && asset.cgId) {
+      if (asset.type === 'crypto') {
         const days = range === '7D' ? 7 : range === '1M' ? 30 : range === '3M' ? 90 : 365;
-        const res = await apiClient.get(`/prices/crypto/${asset.cgId}/history`, {
-          params: { days },
+        // symbol is the Binance base (BTC); prices come back in the asset's own currency.
+        const res = await apiClient.get(`/prices/crypto/${encodeURIComponent(asset.symbol)}/history`, {
+          params: { days, currency: asset.currency },
         });
         return (res.data.prices || []).map((p: [number, number]) => ({ t: p[0], p: p[1] }));
       } else {

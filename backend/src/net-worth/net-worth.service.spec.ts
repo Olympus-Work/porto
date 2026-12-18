@@ -14,7 +14,6 @@ const mockAsset = {
   type: 'crypto',
   symbol: 'BTC',
   currency: 'USD',
-  cgId: 'bitcoin',
   transactions: [],
 };
 
@@ -37,6 +36,8 @@ describe('NetWorthService', () => {
   let service: NetWorthService;
   let pricesService: PricesService;
   let historyRepo: Record<string, jest.Mock>;
+  let assetRepo: Record<string, jest.Mock>;
+  let positionService: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -98,6 +99,8 @@ describe('NetWorthService', () => {
     service = module.get<NetWorthService>(NetWorthService);
     pricesService = module.get<PricesService>(PricesService);
     historyRepo = module.get(getRepositoryToken(NetWorthHistory));
+    assetRepo = module.get(getRepositoryToken(Asset));
+    positionService = module.get(PositionService);
   });
 
   it('should be defined', () => {
@@ -115,6 +118,18 @@ describe('NetWorthService', () => {
         totalCostThb: 50000 * 35,
         fx: 35,
       });
+    });
+
+    it('counts a short position cost with the same sign as its value', async () => {
+      assetRepo.find.mockResolvedValue([{ ...mockAsset, direction: 'short' }]);
+      positionService.calculate.mockReturnValue({
+        quantity: 1,
+        avgCost: 60000,
+      });
+
+      const summary = await service.getSummary('user-1');
+      expect(summary.totalAssetsThb - summary.totalCostThb).toBeCloseTo(0);
+      expect(summary.totalCostThb).toBe(-60000 * 35);
     });
 
     it('should reject when the FX rate is unavailable (no made-up rate)', async () => {

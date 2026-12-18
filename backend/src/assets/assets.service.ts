@@ -24,7 +24,6 @@ export interface EnrichedAsset {
   symbol: string;
   name: string;
   currency: Asset['currency'];
-  cgId: string;
   yahooSymbol: string;
   manualPrice: number | null;
   sortOrder: number;
@@ -98,7 +97,6 @@ export class AssetsService {
       symbol: asset.symbol,
       name: asset.name,
       currency: asset.currency,
-      cgId: asset.cgId,
       yahooSymbol: asset.yahooSymbol,
       manualPrice: asset.manualPrice,
       sortOrder: asset.sortOrder,
@@ -121,7 +119,6 @@ export class AssetsService {
     symbol: string,
     name: string,
     currency: 'THB' | 'USD',
-    cgId?: string,
     yahooSymbol?: string,
     manualPrice?: number,
     direction?: 'long' | 'short',
@@ -146,7 +143,6 @@ export class AssetsService {
       symbol,
       name: name || symbol,
       currency,
-      cgId: cgId || null,
       yahooSymbol: yahooSymbol || null,
       manualPrice: manualPrice !== undefined ? manualPrice : null,
       direction: direction || 'long',
