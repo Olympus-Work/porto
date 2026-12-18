@@ -19,6 +19,7 @@ import {
   IsOptional,
   IsString,
   IsIn,
+  IsDateString,
   Matches,
 } from 'class-validator';
 
@@ -61,6 +62,8 @@ class AdjustLiabilityDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, {
     message: 'วันที่ต้องอยู่ในรูปแบบ YYYY-MM-DD',
   })
+  // Strict also rejects dates that do not exist (2026-02-30), which Postgres 500s on.
+  @IsDateString({ strict: true }, { message: 'วันที่ไม่ถูกต้อง' })
   date: string;
 }
 
