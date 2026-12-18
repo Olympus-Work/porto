@@ -250,13 +250,65 @@ describe('PricesService', () => {
 
     it('should throw HttpException on API error', async () => {
       mockFetch({
-        [YAHOO_CHART]: fxHandler,
+        [YAHOO_CHART]: fxHandler, // no timestamp in the FX body → Yahoo history fails too
         [BINANCE_KLINES]: () => ({ ok: false, status: 500 }),
       });
 
       await expect(service.getCryptoHistory('BTC', 30)).rejects.toThrow(
         HttpException,
       );
+    });
+
+    it('falls back to Yahoo <SYMBOL>-USD when Binance does not list the coin', async () => {
+      const fetchSpy = mockFetch({
+        [YAHOO_CHART]: () => ({
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            chart: {
+              result: [
+                {
+                  timestamp: [1700000000],
+                  indicators: { quote: [{ close: [0.5] }] },
+                },
+              ],
+            },
+          }),
+        }),
+        [BINANCE_KLINES]: () => ({ ok: false, status: 400 }),
+      });
+
+      const result = await service.getCryptoHistory('PEPE', 30, 'USD');
+      expect(result).toEqual({ prices: [[1700000000000, 0.5]] });
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining('PEPE-USD'),
+        expect.anything(),
+      );
+    });
+  });
+
+  describe('cache size', () => {
+    it('evicts the oldest entries past MAX_CACHE_ENTRIES', () => {
+      const svc = service as unknown as {
+        setCached(k: string, d: unknown, ttl: number): void;
+        getStale<T>(k: string): T | undefined;
+      };
+      for (let i = 0; i <= 1000; i++) svc.setCached('k' + i, i, 60000);
+
+      expect(svc.getStale('k0')).toBeUndefined();
+      expect(svc.getStale('k1000')).toBe(1000);
+    });
+
+    it('keeps a re-written key ahead of older ones', () => {
+      const svc = service as unknown as {
+        setCached(k: string, d: unknown, ttl: number): void;
+        getStale<T>(k: string): T | undefined;
+      };
+      for (let i = 0; i < 1000; i++) svc.setCached('k' + i, i, 60000);
+      svc.setCached('k0', 0, 60000); // moves to the end
+      svc.setCached('k1000', 1000, 60000); // overflows → evicts k1, not k0
+
+      expect(svc.getStale('k0')).toBe(0);
+      expect(svc.getStale('k1')).toBeUndefined();
     });
   });
 

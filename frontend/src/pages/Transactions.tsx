@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '../store/useStore';
-import { useTransactions, useNetWorth, useLiabilityTransactions } from '../hooks/useApi';
+import { fxOf, useTransactions, useNetWorth, useLiabilityTransactions } from '../hooks/useApi';
 import type { LiabilityTransaction } from '../hooks/useApi';
 import { useTranslation } from '../hooks/useTranslation';
 import { apiErrorMessage } from '../api/apiError';
@@ -12,7 +12,7 @@ export const Transactions: React.FC = () => {
   const { summary } = useNetWorth();
   const { t, language } = useTranslation();
 
-  const fx = summary.data?.fx || 35.84;
+  const fx = fxOf(summary.data);
   const isThb = currency === 'THB';
 
   const [isMobile, setIsMobile] = React.useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);

@@ -3,7 +3,7 @@ import React from 'react';
 import { apiClient } from '../api/apiClient';
 import { SankeyCard } from '../components/SankeyCard';
 import { SavingsRateCard } from '../components/SavingsRateCard';
-import { useAssets, useAuthConfig, useLiabilities, useNetWorth, usePortfolios, useTransactions, type Asset, type NetWorthHistoryItem } from '../hooks/useApi';
+import { fxOf, useAssets, useAuthConfig, useLiabilities, useNetWorth, usePortfolios, useTransactions, type Asset, type NetWorthHistoryItem } from '../hooks/useApi';
 import { localYmd, todayYmd } from '../utils/date';
 import { useTranslation } from '../hooks/useTranslation';
 import { useStore } from '../store/useStore';
@@ -188,7 +188,7 @@ export const Overview: React.FC = () => {
   }, [summary.dataUpdatedAt]);
 
   const hasAssets = assets.length > 0;
-  const fx = summary.data?.fx || 35.84;
+  const fx = fxOf(summary.data);
   const isThb = currency === 'THB';
 
   const [isMobile, setIsMobile] = React.useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);

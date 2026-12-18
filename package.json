@@ -1,6 +1,6 @@
 {
   "name": "porto-root",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "description": "Porto Net Worth & Investment Tracker Workspace",
   "engines": {
     "node": "24.x"

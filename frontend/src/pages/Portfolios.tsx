@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore, type OpenModalFn } from '../store/useStore';
-import { usePortfolios, useAssets, useNetWorth, type Asset, type Portfolio } from '../hooks/useApi';
+import { fxOf, usePortfolios, useAssets, useNetWorth, type Asset, type Portfolio } from '../hooks/useApi';
 import { apiErrorMessage } from '../api/apiError';
 import { GripVertical } from 'lucide-react';
 import { useTranslation } from '../hooks/useTranslation';
@@ -124,7 +124,7 @@ export const Portfolios: React.FC = () => {
   const { summary } = useNetWorth();
   const { t, language } = useTranslation();
 
-  const fx = summary.data?.fx || 35.84;
+  const fx = fxOf(summary.data);
   const isThb = currency === 'THB';
 
   const [isMobile, setIsMobile] = React.useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
