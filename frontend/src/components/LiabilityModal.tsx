@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore';
 import { useLiabilities } from '../hooks/useApi';
 import { useTranslation } from '../hooks/useTranslation';
 import { apiErrorMessage } from '../api/apiError';
+import { todayYmd } from '../utils/date';
 
 type EditMode = 'set' | 'pay' | 'add';
 
@@ -63,7 +64,7 @@ const LiabilityModalForm: React.FC = () => {
           id: editing!.id,
           type: mode === 'pay' ? 'pay' : 'add',
           amount: d,
-          date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })(),
+          date: todayYmd(),
         });
         close();
       } catch (err) {
